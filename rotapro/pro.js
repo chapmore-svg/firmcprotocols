@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.1";
+const APP_VERSION = "1.2.2";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -281,7 +281,7 @@ function renderLateCard(){
     <div class="late-h"><div><div class="card-h" style="margin:0;">Late entries</div>
       <p class="hint" style="margin:2px 0 0;">Work from earlier months that was missed off that month's rota. Printed in its own table at the bottom of this rota, the PDF and the Excel.</p></div>
       <button class="btn btn-sky tap" onclick="addLateEntry()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Late entry</button></div>
-    ${list.length ? `<div class="late-list">${list.map(e=>`<div class="late-row">
+    ${list.length ? `<div class="late-list">${list.map(e=>`<div class="late-row${lateIsDuty(e)?" duty":""}">
         <div class="late-main"><b>${escHtml(e.name)}</b>${e.post?` <span class="late-post">${escHtml(e.post)}</span>`:""}
           <span class="late-meta">${lateDayStr(e.date)} · ${escHtml(lateHours(e))} · <b>${escHtml(lateType(e.type).short)}</b>${e.note?` · ${escHtml(e.note)}`:""}${e.src==="form"?' · <i>from the Google Form</i>':""}</span></div>
         <button class="btn btn-ghost tap late-x" aria-label="Edit" onclick="editLateEntry('${e.id}')"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
@@ -447,25 +447,26 @@ function addTickedLate(){
 /* ---------- printed rota, PDF, Excel ---------- */
 const LATE_TITLE = "LATE ENTRIES (work from earlier months missed off that month's rota)";
 const LATE_HEAD = ["DOCTOR","POST","DATE","DAY","HOURS","ENTRY","NOTE"];
+const lateIsDuty = e=>e.type==="RD" || e.type==="$";   // duty entries print in bold, as duty rows do on the rota
 function lateRowsPlain(){ return lateSorted().map(e=>{ const d = isoToDate(e.date);
-  return [e.name, e.post||"", `${String(d.getDate()).padStart(2,"0")}-${MON3[d.getMonth()]}-${d.getFullYear()}`, DAYFULL[wd(d)], lateHours(e), lateType(e.type).long, e.note||""]; }); }
+  const r = [e.name, e.post||"", `${String(d.getDate()).padStart(2,"0")}-${MON3[d.getMonth()]}-${d.getFullYear()}`, DAYFULL[wd(d)], lateHours(e), lateType(e.type).long, e.note||""]; r.bold = lateIsDuty(e); return r; }); }
 function lateOutputHTML(){
   const rows = lateRowsPlain(); if(!rows.length) return "";
   return `<div class="ptitle" style="font-size:12px;margin-top:14px;text-align:left;">${LATE_TITLE}</div>
     <table class="ptable"><thead><tr>${LATE_HEAD.map(h=>`<th>${h}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td class="nm">${escHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td class="nm${r.bold?" b":""}">${escHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function lateExcelRows(B,P){
   const rows = lateRowsPlain(); if(!rows.length) return [];
   // spread over the sheet's 10 columns: doctor | post | date | day | hours | entry (3 cols wide) | note
   return [[], [B(LATE_TITLE)], ["DOCTOR","POST","DATE","DAY","HOURS","ENTRY","","","NOTE"].map(x=>B(x)),
-    ...rows.map(r=>[P(r[0]),P(r[1]),P(r[2]),P(r[3]),P(r[4]),P(r[5]),P(""),P(""),P(r[6])])];
+    ...rows.map(r=>{ const X = r.bold ? B : P; return [X(r[0]),X(r[1]),X(r[2]),X(r[3]),X(r[4]),X(r[5]),P(""),P(""),X(r[6])]; })];
 }
 function latePdfTable(doc, startY, M, W, H){
   const rows = lateRowsPlain(); if(!rows.length) return startY;
   let y = startY + 12; if(y > H - M - 60){ doc.addPage(); y = M + 14; }
   doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(LATE_TITLE, M, y);
-  doc.autoTable({startY:y+4, head:[LATE_HEAD], body:rows, theme:"grid", margin:{left:M, right:M, bottom:M},
+  doc.autoTable({startY:y+4, head:[LATE_HEAD], body:rows.map(r=>r.map(c=>({content:c, styles:{fontStyle:r.bold?"bold":"normal"}}))), theme:"grid", margin:{left:M, right:M, bottom:M},
     styles:{font:"helvetica", fontSize:7.4, textColor:0, lineColor:0, lineWidth:0.5, cellPadding:2},
     headStyles:{fillColor:[232,232,232], textColor:0, fontStyle:"bold"}});
   return doc.lastAutoTable.finalY;

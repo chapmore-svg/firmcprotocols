@@ -334,3 +334,4 @@ body.wide .stepper{max-width:1500px;}
 .dlg .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
 .dlg .field input,.dlg .field select{padding:11px 12px; border:1.5px solid #C9D5E3; border-radius:10px; font-size:16px; font-family:inherit; background:#fff; color:inherit; box-sizing:border-box;}
 .le-err{margin:10px 0 0; padding:9px 11px; border-radius:10px; background:#FDECEA; border:1px solid #F3B8B2; color:#B42318; font-size:.88rem; font-weight:600; text-align:left;}
+.late-row.duty .late-main,.late-row.duty .late-meta{font-weight:800; color:var(--ink);}
