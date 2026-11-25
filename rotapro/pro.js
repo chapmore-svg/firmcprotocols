@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.2.1";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -319,34 +319,62 @@ async function addLateEntry(prefill){
       <label class="field"><span class="lbl">To</span><input type="time" id="le-to" value="${p.to}"></label></div>
     <label class="field"><span class="lbl">Note (optional)</span><input type="text" id="le-note" value="${escHtml(p.note)}" placeholder="e.g. phoned in 3 Dec"></label>
     <p class="fine" id="le-hint" style="text-align:left;"></p>`;
-  const go = choose(p.id ? "Edit late entry" : "Late entry", html, [{label:p.id?"Save changes":"Add to late entries", value:"ok", primary:true},{label:"Cancel", value:null, ghost:true}]);
+  const buttons = p.id ? [{label:"Save changes", value:"ok", primary:true}] : [{label:"Add to late entries", value:"ok", primary:true},{label:"Add, then enter another", value:"more"}];
+  const go = choose(p.id ? "Edit late entry" : `Late entry${(S.late||[]).length?` (${S.late.length} already on this rota)`:""}`, html, [...buttons, {label:"Cancel", value:null, ghost:true}]);
   // live behaviour: "someone else", and default hours for each type
   const doc = $id("le-doc"), type = $id("le-type");
-  doc.onchange = ()=>{ $id("le-other-wrap").hidden = doc.value!=="__other"; };
+  doc.onchange = ()=>{ $id("le-other-wrap").hidden = doc.value!=="__other"; clearErr(); };
   const hint = ()=>{ const t = lateType(type.value); $id("le-hint").textContent = t.ot ? "Overtime: must end at 6 pm or later (or after midnight), and not on that person's duty day." : ""; };
-  type.onchange = ()=>{ const t = lateType(type.value); $id("le-from").value = t.from; $id("le-to").value = t.to; hint(); };
+  type.onchange = ()=>{ const t = lateType(type.value); $id("le-from").value = t.from; $id("le-to").value = t.to; hint(); clearErr(); };
   hint();
-  if(await go!=="ok") return;
-  const e = {id:p.id || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)), src:p.src||"manual",
-    name: doc.value==="__other" ? $id("le-other").value.trim() : doc.value, type:type.value, date:$id("le-date").value,
-    from:$id("le-from").value, to:$id("le-to").value, note:$id("le-note").value.trim()};
-  const who = staff.find(s=>s.name===e.name); e.key = who ? who.key : ""; e.post = who ? who.post : "";
-  const again = msg=>{ toast(msg, 4500); addLateEntry(e); };
-  if(!e.name) return again("Choose or type the doctor's name");
-  if(!e.date) return again("Enter the date worked");
-  if(e.date >= iso(S.days[0].date)) return again(`That date is on this rota (${iso(S.days[0].date)} onward). Tap the day on the rota instead.`);
-  const t = lateType(e.type);
-  if(t.ot){
-    if(!e.to) return again("Enter the time the overtime ended");
-    const [h] = e.to.split(":").map(Number); if(!isOvertimeTime(h,0)) return again(`Ended ${e.to}: overtime must end at 6 pm or later (or after midnight)`);
-  }
-  const chk = e.key ? checkAgainstSaved(e.date, e.key, e.name) : null;
-  if(chk && t.ot && chk.duty) return again(`${lateDayStr(e.date)} was a duty day on the ${chk.label} rota. Overtime isn't payable on a duty session.`);
-  if(chk && t.ot && chk.hasOvt && !p.id){ const ok = await choose("Already on that rota?", `<p>The ${chk.label} rota saved on this device already shows overtime for ${escHtml(e.name)} on ${lateDayStr(e.date)}. Add it as a late entry anyway?</p>`, [{label:"Add anyway", value:true, primary:true},{label:"Cancel", value:false, ghost:true}]); if(!ok) return; }
-  const dup = (S.late||[]).find(x=>x.id!==e.id && x.date===e.date && normName(x.name)===normName(e.name) && x.type===e.type);
-  if(dup) return again("That late entry is already on the list");
+  // Problems are shown INSIDE this box (a message behind it can't be seen). Warnings can be
+  // overridden by pressing the button again; only real mistakes block.
+  $id("le-hint").insertAdjacentHTML("afterend", '<p class="le-err" id="le-err" hidden></p>');
+  let warned = "";
+  function clearErr(){ const el = $id("le-err"); if(el){ el.hidden = true; el.textContent = ""; } warned = ""; }
+  ["le-date","le-from","le-to","le-other"].forEach(id=>{ const el = $id(id); if(el) el.addEventListener("input", clearErr); });
+  const read = ()=>{
+    const e = {id:p.id || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)), src:p.src||"manual",
+      name: doc.value==="__other" ? $id("le-other").value.trim() : doc.value, type:type.value, date:$id("le-date").value,
+      from:$id("le-from").value, to:$id("le-to").value, note:$id("le-note").value.trim()};
+    const who = staff.find(s=>s.name===e.name); e.key = who ? who.key : ""; e.post = who ? who.post : "";
+    return e;
+  };
+  const problem = e=>{
+    if(!e.name) return {block:"Choose or type the doctor's name."};
+    if(!e.date) return {block:"Enter the date worked."};
+    const t = lateType(e.type);
+    if(t.ot){
+      if(!e.to) return {block:"Enter the time the overtime ended."};
+      const [h] = e.to.split(":").map(Number);
+      if(!isOvertimeTime(h,0)) return {block:`It ended at ${e.to}. Overtime must end at 6 pm or later (or after midnight). If this was a normal day, choose "Regular work hours" instead.`};
+    }
+    if((S.late||[]).some(x=>x.id!==e.id && x.date===e.date && normName(x.name)===normName(e.name) && x.type===e.type && x.from===e.from && x.to===e.to))
+      return {block:"This exact entry is already on the list."};
+    if(e.date >= iso(S.days[0].date)) return {warn:`${lateDayStr(e.date)} is also on this month's rota. Usually you'd tap that day on the rota instead. Press the button again to add it as a late entry anyway.`};
+    const chk = e.key ? checkAgainstSaved(e.date, e.key, e.name) : null;
+    if(chk && t.ot && chk.duty) return {warn:`${lateDayStr(e.date)} was ${e.name}'s duty day on the ${chk.label} rota, and overtime isn't normally payable on a duty session. Press the button again to add it anyway.`};
+    if(chk && t.ot && chk.hasOvt) return {warn:`The ${chk.label} rota already shows overtime for ${e.name} on that day. Press the button again to add it anyway.`};
+    return null;
+  };
+  const showErr = msg=>{ const el = $id("le-err"); el.textContent = msg; el.hidden = false; el.scrollIntoView({block:"nearest"}); };
+  $id("dlg-actions").querySelectorAll("button").forEach(btn=>{
+    if(btn.textContent==="Cancel") return;
+    const done = btn.onclick;
+    btn.onclick = ()=>{
+      const e = read(), pr = problem(e);
+      if(pr && pr.block){ showErr(pr.block); return; }
+      if(pr && pr.warn && warned!==pr.warn){ warned = pr.warn; showErr(pr.warn); return; }
+      done();
+    };
+  });
+  const choice = await go;
+  if(choice!=="ok" && choice!=="more") return;
+  const e = read();
   S.late = (S.late||[]).filter(x=>x.id!==e.id).concat(e); S.lateFor = `${S.year}-${S.month}`;
-  autoSave(); renderLateCard(); toast(p.id ? "Late entry updated ✓" : "Late entry added ✓");
+  autoSave(); renderLateCard();
+  if(choice==="more"){ toast(`Added ✓ (${S.late.length} late entr${S.late.length===1?"y":"ies"}). Enter the next one.`); addLateEntry({type:e.type, from:e.from, to:e.to}); return; }
+  toast(p.id ? "Late entry updated ✓" : `Late entry added ✓ (${S.late.length} on this rota)`);
 }
 function editLateEntry(id){ const e = (S.late||[]).find(x=>x.id===id); if(e) addLateEntry({...e}); }
 async function removeLateEntry(id){
