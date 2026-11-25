@@ -54,6 +54,7 @@ const S={year:2026,month:6,cycle:'A',names:teamDefaults(),changes:{},
   days:[],           // array of {date:Date, inMonth:bool, duty:bool}
   offs:{},           // {isoDate:{key:'*'|'**'}}
   over:{},           // {isoDate:{key:{sym,ovt}}}
+  late:[],lateFor:'', // late overtime entries from earlier months (see pro.js)
   holidays:{},       // {isoDate:true} — Public Holiday, day-level flag (applies to whoever works that day)
   _prevMerge:null,   // {data,source,fileName} — staged previous month's rota for boundary-day continuity
   _cycleAuto:null,   // 'A'|'B'|'C'|null — cycle letter auto-continued from _prevMerge's actual pattern
@@ -424,6 +425,7 @@ function generate(){
   S.offs=autoOffs(S.days);
   S.over={};
   S.holidays={};
+  if(S.lateFor!==`${S.year}-${S.month}`){S.late=[];S.lateFor=`${S.year}-${S.month}`;} // regenerating the same month keeps its late entries
   S.built=true;
   const merged=mergeBoundaryEdits();
   renderRota();renderAudit();autoSave();
@@ -997,6 +999,7 @@ function makeExcelBook(){
     });
     rows.push(row);
   });
+  if(typeof lateExcelRows==='function')lateExcelRows(B,P).forEach(r=>rows.push(r));
   rows.push([]);
   rows.push([P('Prepared by:  _______________________'),P(''),P(''),P(''),P(''),P(''),P(''),P(''),P(''),P('Date:  _______________')]);
 
@@ -1215,6 +1218,8 @@ function processOvtRows(rows){
       }
     }
     // 1) inside the coverage window (§10.1)
+    // earlier months: offered as LATE entries (pro.js) instead of being dropped
+    if(cand<winStart&&typeof lateCandidate==='function'&&lateCandidate({raw:rawName,date:cand,end:tStr,ts:tsDate,row}))continue;
     if(cand<winStart||cand>winEnd){
       skipped.push({n:rawName,why:`${dd.mo}/${dd.d}/${cand.getFullYear()} outside this rota's window`});continue;
     }
@@ -1311,6 +1316,7 @@ function buildOutputHTML(){
     h+='</tr>';
   });
   h+='</tbody></table>';
+  if(typeof lateOutputHTML==='function')h+=lateOutputHTML();
   h+=`<div style="margin-top:10px;font-size:10px;display:flex;justify-content:space-between;"><span>Prepared by: ___________________________________</span><span>Date: _______________________</span><span>Approved by: ___________________________________</span></div>`;
   return h;
 }
@@ -1351,7 +1357,7 @@ function prevMonthKey(){
   return`firmc-${y}-${m}`;
 }
 function rotaSnapshot(){
-  return {year:S.year,month:S.month,cycle:S.cycle,names:S.names,changes:S.changes,offs:S.offs,over:S.over,holidays:S.holidays,
+  return {year:S.year,month:S.month,cycle:S.cycle,names:S.names,changes:S.changes,offs:S.offs,over:S.over,holidays:S.holidays,late:S.late||[],lateFor:S.lateFor||'',
     days:S.days.map(d=>({d:iso(d.date),im:d.inMonth,dt:d.duty}))};
 }
 // Silent auto-save — runs after every change so nothing is ever lost
@@ -1399,7 +1405,7 @@ function loadActive(quiet){
 }
 function restoreSnapshot(d){
   S.year=d.year;S.month=d.month;
-  S.names={...teamDefaults(),...(d.names||{})};S.changes=d.changes||{};S.cycle=d.cycle||'A';S.offs=d.offs||{};S.over=d.over||{};S.holidays=d.holidays||{};
+  S.names={...teamDefaults(),...(d.names||{})};S.changes=d.changes||{};S.cycle=d.cycle||'A';S.offs=d.offs||{};S.over=d.over||{};S.holidays=d.holidays||{};S.late=d.late||[];S.lateFor=d.lateFor||`${d.year}-${d.month}`;
   // Migrate older saves: rotation markers used to live in `sym`. Move them to `mark`
   // so they can coexist with leave. (ASSUMED) is the old spelling of (AD).
   Object.values(S.over).forEach(day=>Object.values(day).forEach(e=>{
@@ -1597,7 +1603,7 @@ function resetRota(){
   if(!confirm('Reset everything and start a fresh setup?\n\nThis clears the current rota, all staff changes, leave, overtime, day-offs, and covers, resets names to defaults, and removes the saved copy for this month. It cannot be undone.'))return;
   // Clear every piece of working state
   S.changes={};S.offs={};S.over={};S.days=[];S.built=false;S.duty=new Set();
-  S.names=teamDefaults();S.cycle='A';S.holidays={};
+  S.names=teamDefaults();S.cycle='A';S.holidays={};S.late=[];S.lateFor='';
   const now=new Date();S.month=now.getMonth();S.year=now.getFullYear();
   // Remove the saved copy for this month and the active-rota pointer
   try{

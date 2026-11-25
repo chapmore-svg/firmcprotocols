@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.1.2";
+const APP_VERSION = "1.2.0";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -181,7 +181,7 @@ renderRota = function(){
     <div class="kpis">
       ${kpi(S.cycle, "cycle wk 1")}${kpi(st.duty, "duty days")}
       ${kpi(st.issues ? st.issues : "✓", st.issues ? "check issues" : "checks pass", st.issues ? "bad" : "good")}
-      ${kpi(st.leave, "leave days")}${kpi(st.ovt, "overtime")}${kpi(st.hol, "holidays")}${kpi(st.changes, "staff changes")}
+      ${kpi(st.leave, "leave days")}${kpi(st.ovt, "overtime")}${kpi(st.hol, "holidays")}${kpi(st.changes, "staff changes")}${(S.late||[]).length?kpi(S.late.length, "late entries"):""}
     </div>
     <div class="ops-actions">
       <label for="ovtFile" class="btn btn-out tap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Import overtime</label>
@@ -224,6 +224,224 @@ $id("rotaList").addEventListener("click", e=>{
     if(row){ setTimeout(()=>{ row.scrollIntoView({block:"start", behavior:"smooth"}); row.classList.add("flash"); setTimeout(()=>row.classList.remove("flash"), 1200); }, 60); }
   }
 });
+
+/* ============ late entries ============
+   Work from earlier months that was missed off that month's rota (forgotten overtime forms,
+   phoned-in claims, a regular day or duty left off). Listed in their own table at the bottom
+   of this month's rota, PDF and Excel. They never change the grid above. */
+const LATE_TYPES = [
+  {v:"REG", short:"Regular hours",          long:"Regular work hours (8 am–4 pm)",          from:"08:00", to:"16:00"},
+  {v:"RD",  short:"Rostered duty",          long:"Rostered duty hours (4 pm–8 am)",         from:"16:00", to:"08:00"},
+  {v:"$",   short:"Emergency duty ($)",     long:"Emergency duty session ($, 8 am–8 am)",   from:"08:00", to:"08:00"},
+  {v:"*",   short:"Day Off 1 worked (*)",   long:"Day off worked: Day Off 1 (*, Sat rate)", from:"08:00", to:"16:00", grp:"Day off worked"},
+  {v:"**",  short:"Day Off 2 worked (**)",  long:"Day off worked: Day Off 2 (**, Sun rate)",from:"08:00", to:"16:00", grp:"Day off worked"},
+  {v:"+",   short:"Overtime (+)",           long:"Overtime on a regular day (+)",           from:"", to:"", ot:true, grp:"Overtime"},
+  {v:"*+",  short:"Overtime, Day Off 1 (*+)", long:"Overtime on Day Off 1 (*+, Sat rate)", from:"", to:"", ot:true, grp:"Overtime"},
+  {v:"**+", short:"Overtime, Day Off 2 (**+)",long:"Overtime on Day Off 2 (**+, Sun rate)",from:"", to:"", ot:true, grp:"Overtime"},
+];
+const LATE_LOOKBACK_MONTHS = 3;   // the form scan looks this far back before the rota's month
+const lateType = v => LATE_TYPES.find(t=>t.v===v) || LATE_TYPES[0];
+const isoToDate = s => new Date(s+"T00:00:00");
+function lateDayStr(isoD){ const d = isoToDate(isoD); return `${DAYS[wd(d)]} ${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; }
+function lateHours(e){ return e.from && e.to ? `${e.from}–${e.to}` : e.to ? `ended ${e.to}` : e.from ? `from ${e.from}` : ""; }
+function lateSorted(){ return (S.late||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.name.localeCompare(b.name)); }
+function roleLabelOf(key){ const r = ROLES.concat(CONS).find(x=>x.key===key); return r ? roleLabel(r) : ""; }
+
+// The rota saved on this device that covers a date (that month's own rota first).
+function savedRotaFor(isoD){
+  const d = isoToDate(isoD), own = `firmc-${d.getFullYear()}-${d.getMonth()}`, keys = [];
+  try{ for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(/^firmc-\d{4}-\d{1,2}$/.test(k) && k!==sk()) keys.push(k); } }catch(_){}
+  keys.sort((a,b)=>(b===own)-(a===own));
+  for(const k of keys){
+    try{ const s = JSON.parse(localStorage.getItem(k)); const day = (s.days||[]).find(x=>x.d===isoD);
+         if(day) return {snap:s, day, label:`${MONTHS[s.month]} ${s.year}`}; }catch(_){}
+  }
+  return null;
+}
+// What that saved rota says about this person on that day.
+function checkAgainstSaved(isoD, key, name){
+  const r = savedRotaFor(isoD); if(!r) return null;
+  const ov = (r.snap.over||{})[isoD]?.[key], off = (r.snap.offs||{})[isoD]?.[key] || "";
+  const sym = ov && ov.sym!==undefined ? ov.sym : off;
+  const listed = (r.snap.late||[]).some(e=>e.date===isoD && normName(e.name)===normName(name));
+  return {label:r.label, duty:!!r.day.dt, sym, hasOvt:!!(ov && ov.ovt), listed};
+}
+function listedElsewhere(isoD, name){
+  try{ for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(!/^firmc-\d{4}-\d{1,2}$/.test(k) || k===sk()) continue;
+    const s = JSON.parse(localStorage.getItem(k)); if((s.late||[]).some(e=>e.date===isoD && normName(e.name)===normName(name))) return `${MONTHS[s.month]} ${s.year}`; } }catch(_){}
+  return null;
+}
+
+/* ---------- the section under the rota ---------- */
+function renderLateCard(){
+  const host = $id("lateCard"); if(!host) return;
+  if(!S.built){ host.innerHTML = ""; return; }
+  const list = lateSorted();
+  host.innerHTML = `<div class="card late-card">
+    <div class="late-h"><div><div class="card-h" style="margin:0;">Late entries</div>
+      <p class="hint" style="margin:2px 0 0;">Work from earlier months that was missed off that month's rota. Printed in its own table at the bottom of this rota, the PDF and the Excel.</p></div>
+      <button class="btn btn-sky tap" onclick="addLateEntry()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Late entry</button></div>
+    ${list.length ? `<div class="late-list">${list.map(e=>`<div class="late-row">
+        <div class="late-main"><b>${escHtml(e.name)}</b>${e.post?` <span class="late-post">${escHtml(e.post)}</span>`:""}
+          <span class="late-meta">${lateDayStr(e.date)} · ${escHtml(lateHours(e))} · <b>${escHtml(lateType(e.type).short)}</b>${e.note?` · ${escHtml(e.note)}`:""}${e.src==="form"?' · <i>from the Google Form</i>':""}</span></div>
+        <button class="btn btn-ghost tap late-x" aria-label="Edit" onclick="editLateEntry('${e.id}')"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button class="btn btn-ghost tap late-x" aria-label="Remove" onclick="removeLateEntry('${e.id}')"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      </div>`).join("")}</div>`
+      : `<p class="fine" style="text-align:left;margin:10px 0 0;">No late entries on this rota. Tap <b>Late entry</b> to add one, or import the overtime spreadsheet: claims from earlier months are offered here.</p>`}
+  </div>`;
+}
+const _renderRotaLate = renderRota;
+renderRota = function(){ _renderRotaLate(); renderLateCard(); };
+
+/* ---------- add / edit by hand ---------- */
+function staffChoices(){
+  const out = [];
+  ROLES.concat(CONS).forEach(r=>{
+    const names = [S.names[r.key], ...((S.changes[r.key]||[]).map(c=>c.name))].filter(Boolean);
+    names.forEach(n=>{ if(!out.some(o=>o.name===n)) out.push({name:n, key:r.key, post:roleLabel(r)}); });
+  });
+  return out;
+}
+async function addLateEntry(prefill){
+  if(!S.built){ toast("Generate the rota first"); return; }
+  const p = Object.assign({type:"REG", from:"08:00", to:"16:00", date:"", name:"", note:""}, prefill||{});
+  const staff = staffChoices(), known = staff.some(s=>s.name===p.name);
+  const opts = (grp)=>LATE_TYPES.filter(t=>t.grp===grp).map(t=>`<option value="${t.v}"${t.v===p.type?" selected":""}>${t.long}</option>`).join("");
+  const html = `
+    <label class="field"><span class="lbl">Doctor</span><select id="le-doc">
+      ${staff.map(s=>`<option value="${escHtml(s.name)}"${s.name===p.name?" selected":""}>${escHtml(s.name)} (${escHtml(s.post)})</option>`).join("")}
+      <option value="__other"${p.name&&!known?" selected":""}>Someone else (type the name)</option></select></label>
+    <label class="field" id="le-other-wrap"${p.name&&!known?"":" hidden"}><span class="lbl">Name</span><input type="text" id="le-other" value="${escHtml(known?"":p.name)}" placeholder="e.g. Dr. J. Brown"></label>
+    <label class="field"><span class="lbl">What was worked</span><select id="le-type">
+      ${opts(undefined)}<optgroup label="Day off worked">${opts("Day off worked")}</optgroup><optgroup label="Overtime">${opts("Overtime")}</optgroup></select></label>
+    <label class="field"><span class="lbl">Date worked</span><input type="date" id="le-date" value="${p.date}"></label>
+    <div class="row2"><label class="field"><span class="lbl">From</span><input type="time" id="le-from" value="${p.from}"></label>
+      <label class="field"><span class="lbl">To</span><input type="time" id="le-to" value="${p.to}"></label></div>
+    <label class="field"><span class="lbl">Note (optional)</span><input type="text" id="le-note" value="${escHtml(p.note)}" placeholder="e.g. phoned in 3 Dec"></label>
+    <p class="fine" id="le-hint" style="text-align:left;"></p>`;
+  const go = choose(p.id ? "Edit late entry" : "Late entry", html, [{label:p.id?"Save changes":"Add to late entries", value:"ok", primary:true},{label:"Cancel", value:null, ghost:true}]);
+  // live behaviour: "someone else", and default hours for each type
+  const doc = $id("le-doc"), type = $id("le-type");
+  doc.onchange = ()=>{ $id("le-other-wrap").hidden = doc.value!=="__other"; };
+  const hint = ()=>{ const t = lateType(type.value); $id("le-hint").textContent = t.ot ? "Overtime: must end at 6 pm or later (or after midnight), and not on that person's duty day." : ""; };
+  type.onchange = ()=>{ const t = lateType(type.value); $id("le-from").value = t.from; $id("le-to").value = t.to; hint(); };
+  hint();
+  if(await go!=="ok") return;
+  const e = {id:p.id || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)), src:p.src||"manual",
+    name: doc.value==="__other" ? $id("le-other").value.trim() : doc.value, type:type.value, date:$id("le-date").value,
+    from:$id("le-from").value, to:$id("le-to").value, note:$id("le-note").value.trim()};
+  const who = staff.find(s=>s.name===e.name); e.key = who ? who.key : ""; e.post = who ? who.post : "";
+  const again = msg=>{ toast(msg, 4500); addLateEntry(e); };
+  if(!e.name) return again("Choose or type the doctor's name");
+  if(!e.date) return again("Enter the date worked");
+  if(e.date >= iso(S.days[0].date)) return again(`That date is on this rota (${iso(S.days[0].date)} onward). Tap the day on the rota instead.`);
+  const t = lateType(e.type);
+  if(t.ot){
+    if(!e.to) return again("Enter the time the overtime ended");
+    const [h] = e.to.split(":").map(Number); if(!isOvertimeTime(h,0)) return again(`Ended ${e.to}: overtime must end at 6 pm or later (or after midnight)`);
+  }
+  const chk = e.key ? checkAgainstSaved(e.date, e.key, e.name) : null;
+  if(chk && t.ot && chk.duty) return again(`${lateDayStr(e.date)} was a duty day on the ${chk.label} rota. Overtime isn't payable on a duty session.`);
+  if(chk && t.ot && chk.hasOvt && !p.id){ const ok = await choose("Already on that rota?", `<p>The ${chk.label} rota saved on this device already shows overtime for ${escHtml(e.name)} on ${lateDayStr(e.date)}. Add it as a late entry anyway?</p>`, [{label:"Add anyway", value:true, primary:true},{label:"Cancel", value:false, ghost:true}]); if(!ok) return; }
+  const dup = (S.late||[]).find(x=>x.id!==e.id && x.date===e.date && normName(x.name)===normName(e.name) && x.type===e.type);
+  if(dup) return again("That late entry is already on the list");
+  S.late = (S.late||[]).filter(x=>x.id!==e.id).concat(e); S.lateFor = `${S.year}-${S.month}`;
+  autoSave(); renderLateCard(); toast(p.id ? "Late entry updated ✓" : "Late entry added ✓");
+}
+function editLateEntry(id){ const e = (S.late||[]).find(x=>x.id===id); if(e) addLateEntry({...e}); }
+async function removeLateEntry(id){
+  const e = (S.late||[]).find(x=>x.id===id); if(!e) return;
+  const ok = await choose("Remove this late entry?", `<p>${escHtml(e.name)} · ${lateDayStr(e.date)} · ${escHtml(lateType(e.type).short)}</p>`, [{label:"Remove", value:true, primary:true},{label:"Cancel", value:false, ghost:true}]);
+  if(!ok) return;
+  S.late = S.late.filter(x=>x.id!==id); autoSave(); renderLateCard(); toast("Late entry removed");
+}
+
+/* ---------- from the Google Form spreadsheet ---------- */
+let LATE_CANDS = [], LATE_HDR = [];
+function lateCandidate(c){
+  const cutoff = new Date(S.year, S.month - LATE_LOOKBACK_MONTHS, 1);
+  if(c.date < cutoff) return false;                     // too old: reported as outside the window, as before
+  const mm = matchStaff(c.raw); if(!mm.key) { LATE_CANDS.push({raw:c.raw, date:iso(c.date), status:"noname", why:mm.why}); return true; }
+  const isoD = iso(c.date), name = S.names[mm.key];
+  const startCol = LATE_HDR.findIndex(h=>h.includes("start"));
+  const st = startCol>=0 ? readEndTime(c.row[startCol]) : null;
+  const from = st ? `${String(st.h).padStart(2,"0")}:${String(st.mi).padStart(2,"0")}` : "";
+  const ts = c.ts ? `${c.ts.getDate()} ${MON3[c.ts.getMonth()]}` : "";
+  const cand = {raw:c.raw, key:mm.key, name, post:roleLabelOf(mm.key), date:isoD, from, to:c.end, ts};
+  if(LATE_CANDS.some(x=>x.key===mm.key && x.date===isoD)) return true;   // one per person per day
+  if((S.late||[]).some(x=>x.date===isoD && normName(x.name)===normName(name))){ cand.status = "listed"; cand.why = "already in this rota's late entries"; }
+  else { const other = listedElsewhere(isoD, name); if(other){ cand.status = "listed"; cand.why = `already a late entry on the ${other} rota`; } }
+  if(!cand.status){
+    const chk = checkAgainstSaved(isoD, mm.key, name);
+    if(!chk){ cand.status = "unchecked"; cand.type = "+"; cand.why = "that month's rota isn't saved on this device: tick it if it was missed"; }
+    else if(chk.duty){ cand.status = "duty"; cand.why = `duty day on the ${chk.label} rota: overtime not payable`; }
+    else if(chk.hasOvt){ cand.status = "paid"; cand.why = `already on the ${chk.label} rota`; }
+    else { cand.status = "missed"; cand.type = chk.sym==="*" ? "*+" : chk.sym==="**" ? "**+" : "+"; cand.why = `not on the ${chk.label} rota`; }
+  }
+  LATE_CANDS.push(cand); return true;
+}
+const _processOvtRowsLate = processOvtRows;
+processOvtRows = function(rows){
+  LATE_CANDS = []; LATE_HDR = (rows[0]||[]).map(x=>String(x||"").toLowerCase());
+  _processOvtRowsLate(rows);
+  if(!LATE_CANDS.length) return;
+  const pick = LATE_CANDS.filter(c=>c.status==="missed"||c.status==="unchecked")
+    .sort((a,b)=>(a.status==="missed"?0:1)-(b.status==="missed"?0:1) || (a.date<b.date?-1:1));
+  const other = LATE_CANDS.filter(c=>!pick.includes(c));
+  let h = `<div class="late-sec"><div class="a-ok" style="margin:14px 0 8px;"><strong>Late entries: claims from earlier months</strong></div>`;
+  if(pick.length){
+    h += `<p style="font-size:12px;color:var(--muted);margin:0 0 6px;">Ticked ones are missing from that month's saved rota. Tick any others you know were missed, then add them.</p>`;
+    pick.forEach((c,i)=>{ h += `<label class="late-cand"><input type="checkbox" data-lc="${LATE_CANDS.indexOf(c)}"${c.status==="missed"?" checked":""}>
+      <span><b>${escHtml(c.name)}</b> — ${lateDayStr(c.date)}, ${escHtml(lateHours(c))} → <b>${c.type}</b>${c.ts?` <i>(submitted ${c.ts})</i>`:""}<br><small>${escHtml(c.why)}</small></span></label>`; });
+    h += `<button class="btn btn-sky btn-block tap" style="margin-top:10px;" onclick="addTickedLate()">Add ticked to late entries</button>`;
+  } else h += `<p style="font-size:12px;color:var(--muted);">Nothing new to add.</p>`;
+  if(other.length){
+    h += `<details style="margin-top:10px;font-size:12px;"><summary>${other.length} earlier claim${other.length===1?"":"s"} not offered</summary>`;
+    other.forEach(c=>{ h += `<div style="padding:5px 10px;border-bottom:1px solid var(--line);color:var(--muted);">${escHtml(c.name||c.raw)} — ${lateDayStr(c.date)}: ${escHtml(c.why)}</div>`; });
+    h += `</details>`;
+  }
+  h += `</div>`;
+  $id("ovtContent").insertAdjacentHTML("beforeend", h);
+};
+function addTickedLate(){
+  let n = 0;
+  document.querySelectorAll("#ovtContent [data-lc]:checked").forEach(cb=>{
+    const c = LATE_CANDS[+cb.dataset.lc]; if(!c) return;
+    if((S.late||[]).some(x=>x.date===c.date && normName(x.name)===normName(c.name))) return;
+    S.late = (S.late||[]).concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), src:"form", name:c.name, key:c.key, post:c.post,
+      type:c.type||"+", date:c.date, from:c.from, to:c.to, note:c.ts?`form submitted ${c.ts}`:""});
+    n++;
+  });
+  S.lateFor = `${S.year}-${S.month}`; autoSave(); renderLateCard(); closeOvt();
+  toast(n ? `${n} late entr${n===1?"y":"ies"} added ✓` : "Nothing ticked");
+}
+
+/* ---------- printed rota, PDF, Excel ---------- */
+const LATE_TITLE = "LATE ENTRIES (work from earlier months missed off that month's rota)";
+const LATE_HEAD = ["DOCTOR","POST","DATE","DAY","HOURS","ENTRY","NOTE"];
+function lateRowsPlain(){ return lateSorted().map(e=>{ const d = isoToDate(e.date);
+  return [e.name, e.post||"", `${String(d.getDate()).padStart(2,"0")}-${MON3[d.getMonth()]}-${d.getFullYear()}`, DAYFULL[wd(d)], lateHours(e), lateType(e.type).long, e.note||""]; }); }
+function lateOutputHTML(){
+  const rows = lateRowsPlain(); if(!rows.length) return "";
+  return `<div class="ptitle" style="font-size:12px;margin-top:14px;text-align:left;">${LATE_TITLE}</div>
+    <table class="ptable"><thead><tr>${LATE_HEAD.map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td class="nm">${escHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function lateExcelRows(B,P){
+  const rows = lateRowsPlain(); if(!rows.length) return [];
+  // spread over the sheet's 10 columns: doctor | post | date | day | hours | entry (3 cols wide) | note
+  return [[], [B(LATE_TITLE)], ["DOCTOR","POST","DATE","DAY","HOURS","ENTRY","","","NOTE"].map(x=>B(x)),
+    ...rows.map(r=>[P(r[0]),P(r[1]),P(r[2]),P(r[3]),P(r[4]),P(r[5]),P(""),P(""),P(r[6])])];
+}
+function latePdfTable(doc, startY, M, W, H){
+  const rows = lateRowsPlain(); if(!rows.length) return startY;
+  let y = startY + 12; if(y > H - M - 60){ doc.addPage(); y = M + 14; }
+  doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(LATE_TITLE, M, y);
+  doc.autoTable({startY:y+4, head:[LATE_HEAD], body:rows, theme:"grid", margin:{left:M, right:M, bottom:M},
+    styles:{font:"helvetica", fontSize:7.4, textColor:0, lineColor:0, lineWidth:0.5, cellPadding:2},
+    headStyles:{fillColor:[232,232,232], textColor:0, fontStyle:"bold"}});
+  return doc.lastAutoTable.finalY;
+}
 
 /* ============ saving files ============ */
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
@@ -324,7 +542,7 @@ function buildPdfFile(){
     headStyles:{fillColor:[232,232,232], textColor:0, fontStyle:"bold", halign:"center"},
     columnStyles,
   });
-  let fy = doc.lastAutoTable.finalY + 14;
+  let fy = latePdfTable(doc, doc.lastAutoTable.finalY, M, W, H) + 14;
   if(fy > H-M){ doc.addPage(); fy = M+20; }
   doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
   doc.text("Prepared by: ___________________________", M, fy);
