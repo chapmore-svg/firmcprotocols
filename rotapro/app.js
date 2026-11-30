@@ -1219,16 +1219,16 @@ function processOvtRows(rows){
 
     // 1) DATE — read date-only from OVERTIME DATE; ignore its midnight artefact (§10.2)
     const dd=readOvtDate(row[cODate]);
-    if(!dd){skipped.push({n:rawName,why:'unreadable overtime date: "'+String(row[cODate]).slice(0,20)+'"'});continue;}
+    if(!dd){
+      if(row[cODate]==null||row[cODate]===''){skipped.push({n:rawName,why:'no overtime date (a leave/absence form, not a claim)',quiet:true});continue;}
+      skipped.push({n:rawName,why:'unreadable overtime date: "'+String(row[cODate]).slice(0,20)+'"'});continue;
+    }
 
     // 2) END TIME — read solely from END OF WORK TIME, the authoritative column (§10.2)
+    // (checked after the date below, so rows for other months don't clutter the review)
     const et=readEndTime(row[cEndTime]);
-    if(!et){skipped.push({n:rawName,why:'no END OF WORK TIME recorded'});continue;}
-    const tStr=`${String(et.h).padStart(2,'0')}:${String(et.mi).padStart(2,'0')}`;
-    // 18:00 threshold, tested against the real end time (§10.1)
-    if(!isOvertimeTime(et.h,et.mi)){
-      skipped.push({n:rawName,why:`ended ${tStr} — before 18:00, not overtime`});continue;
-    }
+    const tStr=et?`${String(et.h).padStart(2,'0')}:${String(et.mi).padStart(2,'0')}`:'';
+    const isOt=!!et&&isOvertimeTime(et.h,et.mi);   // 18:00 or later, or after midnight (§10.1)
 
     // Resolve the YEAR: explicit year → use it; else anchor to Timestamp's nearest year;
     // else rota year ±1 within the window. The Timestamp is ONLY for year disambiguation —
@@ -1254,10 +1254,13 @@ function processOvtRows(rows){
     }
     // 1) inside the coverage window (§10.1)
     // earlier months: offered as LATE entries (pro.js) instead of being dropped
-    if(cand<winStart&&typeof lateCandidate==='function'&&lateCandidate({raw:rawName,date:cand,end:tStr,ts:tsDate,row}))continue;
+    if(cand<winStart&&isOt&&typeof lateCandidate==='function'&&lateCandidate({raw:rawName,date:cand,end:tStr,ts:tsDate,row}))continue;
     if(cand<winStart||cand>winEnd){
-      skipped.push({n:rawName,why:`${dd.mo}/${dd.d}/${cand.getFullYear()} outside this rota's window`});continue;
+      skipped.push({n:rawName,why:`${dd.mo}/${dd.d}/${cand.getFullYear()} is not on this rota${isOt?'':et?` (and ended ${tStr}, before 18:00)`:' (and no end time)'}`,quiet:true});continue;
     }
+    // inside this rota: now the end time decides
+    if(!et){skipped.push({n:rawName,why:'no END OF WORK TIME recorded'});continue;}
+    if(!isOt){skipped.push({n:rawName,why:`ended ${tStr} — before 18:00, not overtime`});continue;}
     const isoD=iso(cand);
     const dObj=S.days.find(x=>iso(x.date)===isoD);
     const dayStr=`${DAYS[wd(cand)]} ${cand.getDate()} ${MON3[cand.getMonth()]}`;
@@ -1286,10 +1289,11 @@ function processOvtRows(rows){
   renderRota();renderAudit();autoSave();
   let h=`<div class="a-ok" style="margin-bottom:10px;"><strong style="color:var(--pass);">✓ ${applied.length} overtime entr${applied.length===1?'y':'ies'} applied</strong></div>`;
   applied.forEach(a=>{h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);">${a.n} — ${a.d} → <b>${a.s}</b> <span style="color:var(--muted);">(ended ${a.t})</span></div>`;});
-  if(skipped.length){
-    h+=`<div class="a-fail" style="margin:12px 0 8px;"><strong style="color:var(--fail);">⚠ ${skipped.length} entr${skipped.length===1?'y':'ies'} skipped — review below</strong></div>`;
-    OVT_FIX=[];
-    skipped.forEach(s=>{
+  const quiet=skipped.filter(s=>s.quiet), shownSk=skipped.filter(s=>!s.quiet);
+  OVT_FIX=[];
+  if(shownSk.length){
+    h+=`<div class="a-fail" style="margin:12px 0 8px;"><strong style="color:var(--fail);">⚠ ${shownSk.length} claim${shownSk.length===1?'':'s'} for this rota not applied — reasons below</strong></div>`;
+    shownSk.forEach(s=>{
       if(!s.fix){h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--fail);">${s.n}: ${s.why}</div>`;return;}
       const i=OVT_FIX.push(s.fix)-1, f=s.fix;
       const keys=(f.pool&&f.pool.length?f.pool:ROLES.map(r=>r.key));
@@ -1300,6 +1304,11 @@ function processOvtRows(rows){
         <label style="display:flex;gap:4px;align-items:center;color:var(--muted);"><input type="checkbox" id="ovtFixRem${i}" checked> remember "${escHtml(f.raw)}"</label></div></div>`;
     });
     h+=`<p style="font-size:11px;color:var(--muted);margin-top:8px;">Skipped items can be entered manually by tapping the day on the rota.</p>`;
+  }
+  if(quiet.length){
+    h+=`<details style="margin-top:12px;font-size:12px;"><summary style="color:var(--muted);">${quiet.length} other row${quiet.length===1?'':'s'} on the sheet ignored: leave/absence forms and claims for dates on other months' rotas</summary>`;
+    quiet.forEach(s=>{h+=`<div style="padding:4px 10px;border-bottom:1px solid var(--line);color:var(--muted);">${escHtml(String(s.n))}: ${escHtml(s.why)}</div>`;});
+    h+=`</details>`;
   }
   document.getElementById('ovtContent').innerHTML=h;
   document.getElementById('ovtOverlay').classList.add('on');
