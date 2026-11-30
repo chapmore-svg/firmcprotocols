@@ -345,3 +345,10 @@ body.wide .stepper{max-width:1500px;}
 .before-box>p{margin:4px 0 8px; color:#5B4A2A;}
 .late-month.old{border-color:#E59A9A;} .late-month.old .late-mh{background:#FDECEA;}
 .old-tag{font-size:11px; font-weight:800; color:#B42318; background:#fff; border:1px solid #F3B8B2; border-radius:999px; padding:1px 7px;}
+/* overtime, clearly marked on the working rota */
+.rgrid td.gc.ovt{box-shadow:inset 4px 0 0 #E8710A; background-image:linear-gradient(90deg,rgba(232,113,10,.10),rgba(232,113,10,0) 70%);}
+.gc .cd.ot{background:#E8710A; color:#fff; font-size:.72rem; padding:1px 6px;}
+.sw.ovt{background:#FFE7CC !important; border:2px solid #E8710A !important;}
+.ot-tag{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:#E8710A; color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.03em;}
+.srow.has-ot{border-left:4px solid #E8710A;}
+.pill.on.ot{border-color:#E8710A; background:#E8710A;}

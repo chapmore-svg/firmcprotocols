@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.8";
+const APP_VERSION = "1.2.9";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -153,15 +153,15 @@ function gridCell(d, r, isCon){
       } else {
         main = nm;
         if(sym==="*") cls += " off1"; else if(sym==="**") cls += " off2";
-        if(ovt) cls += " ovt";
-        const st = ovt || sym; if(st) codes.push(st);
+        if(ovt){ cls += " ovt"; codes.push({t:`OT ${ovt}`, c:"ot"}); }   // overtime: clear orange tag on the working rota
+        else if(sym) codes.push(sym);
         if(hol) codes.push("Ⓗ");
         if(d.duty) cls += " on-duty";
       }
       if(mark){ codes.push(mark); cls += " marked"; }
     }
   }
-  const badge = codes.map(c=>`<i class="cd${c==="Ⓗ"?" h":/^\(/.test(c)?" mk":""}">${escHtml(c)}</i>`).join("");
+  const badge = codes.map(c=>typeof c==="object" ? `<i class="cd ${c.c}">${escHtml(c.t)}</i>` : `<i class="cd${c==="Ⓗ"?" h":/^\(/.test(c)?" mk":""}">${escHtml(c)}</i>`).join("");
   return `<td class="${cls}" data-iso="${isoD}" data-k="${r.key}"><span class="cm">${escHtml(main)}</span>${badge}${sub?`<span class="cs">${escHtml(sub)}</span>`:""}</td>`;
 }
 function rotaStats(){
@@ -190,7 +190,7 @@ renderRota = function(){
   </div>
   <div class="legend">
     <span><i class="sw duty"></i>Duty day</span><span><i class="sw off1"></i>* Day off 1</span><span><i class="sw off2"></i>** Day off 2</span>
-    <span><i class="sw leave"></i>Leave</span><span><i class="sw doh"></i>DOH</span><span><i class="sw ovt"></i>Overtime</span><span><i class="sw vac"></i>Vacant</span>
+    <span><i class="sw leave"></i>Leave</span><span><i class="sw doh"></i>DOH</span><span><i class="sw ovt"></i>OT = overtime</span><span><i class="sw vac"></i>Vacant</span>
     <span class="tip">Tap any cell to edit that day</span>
   </div>
   <div class="grid-wrap"><table class="rgrid"><thead><tr><th class="dcol">Date</th>`;

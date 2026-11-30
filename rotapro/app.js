@@ -540,7 +540,7 @@ function openDayIso(isoD){
     let pills='';
     STATUS_OPTS.forEach(o=>{pills+=`<span class="pill${o.v===sym?' on':''}" onclick="setE('${isoD}','${r.key}','${o.v}','${ovt}')">${o.label}</span>`;});
     let ovtPills='';
-    OVT_OPTS.forEach(o=>{ovtPills+=`<span class="pill${o.v===ovt?' on':''}" onclick="setE('${isoD}','${r.key}','${sym}','${o.v}')">${o.label}</span>`;});
+    OVT_OPTS.forEach(o=>{ovtPills+=`<span class="pill${o.v===ovt?' on':''}${o.v&&o.v===ovt?' ot':''}" onclick="setE('${isoD}','${r.key}','${sym}','${o.v}')">${o.label}</span>`;});
     const nmDay=nameOn(isoD,r.key);
     if(!nmDay){
       const{ext,sym}=getE(isoD,r.key);
@@ -608,7 +608,7 @@ function openDayIso(isoD){
          <p style="font-size:11px;color:var(--muted);margin-top:6px;">Leave blank-ended? Just pick the same date to keep it a single day.</p>
        </div>`:
       (sym==='DOH'?`<p style="font-size:11px;color:var(--muted);margin-top:8px;">DOH applies to this day only — honour each day off individually.</p>`:'');
-    h+=`<div class="srow"><div class="srow-name">${r.label} — ${nameOn(isoD,r.key)}</div>
+    h+=`<div class="srow${ovt?' has-ot':''}"><div class="srow-name">${r.label} — ${nameOn(isoD,r.key)}${ovt?` <span class="ot-tag">OVERTIME ${ovt}</span>`:''}</div>
       <div class="lbl" style="margin-bottom:6px;">Status</div><div class="pill-row">${pills}</div>${warn}
       ${rangeBox}${markBox}
       <div class="lbl" style="margin-top:10px;margin-bottom:6px;">Overtime</div><div class="pill-row">${ovtPills}</div>
