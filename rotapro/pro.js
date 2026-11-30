@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.5";
+const APP_VERSION = "1.2.6";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -388,7 +388,7 @@ async function removeLateEntry(id){
 let LATE_CANDS = [], LATE_HDR = [];
 function lateCandidate(c){
   const cutoff = new Date(S.year, S.month - LATE_LOOKBACK_MONTHS, 1);
-  if(c.date < cutoff) return false;                     // too old: reported as outside the window, as before
+  if(c.date < cutoff && !c.belowRed) return false;      // too old (below the red line everything is new, however old)
   const posCol = LATE_HDR.findIndex(h=>h.includes("job position")); const mm = matchStaff(c.raw, iso(c.date), posCol>=0 ? c.row[posCol] : ""); if(!mm.key) { LATE_CANDS.push({raw:c.raw, date:iso(c.date), status:"noname", why:mm.why}); return true; }
   const isoD = iso(c.date), name = S.names[mm.key];
   const startCol = LATE_HDR.findIndex(h=>h.includes("start") && h.includes("time") && !h.includes("date"));   // a start TIME column, if the form has one
@@ -401,10 +401,10 @@ function lateCandidate(c){
   else { const other = listedElsewhere(isoD, name); if(other){ cand.status = "listed"; cand.why = `already a late entry on the ${other} rota`; } }
   if(!cand.status){
     const chk = checkAgainstSaved(isoD, mm.key, name);
-    if(!chk){ cand.status = "unchecked"; cand.type = "+"; cand.why = "that month's rota isn't on this device"; }
+    if(!chk){ cand.status = c.belowRed ? "missed" : "unchecked"; cand.type = "+"; cand.why = c.belowRed ? "below the red line: not yet on a rota" : "that month's rota isn't on this device"; }
     else if(chk.duty){ cand.status = "duty"; cand.why = `duty day on the ${chk.label} rota: overtime not payable`; }
     else if(chk.hasOvt){ cand.status = "paid"; cand.why = `already on the ${chk.label} rota`; }
-    else { cand.status = "missed"; cand.type = chk.sym==="*" ? "*+" : chk.sym==="**" ? "**+" : "+"; cand.why = `not on the ${chk.label} rota`; }
+    else { cand.status = "missed"; cand.type = chk.sym==="*" ? "*+" : chk.sym==="**" ? "**+" : "+"; cand.why = `not on the ${chk.label} rota${c.belowRed?" (below the red line)":""}`; }
   }
   LATE_CANDS.push(cand); return true;
 }
@@ -417,10 +417,10 @@ processOvtRows = function(rows){
     .sort((a,b)=>(a.status==="missed"?0:1)-(b.status==="missed"?0:1) || (a.date<b.date?-1:1));
   const other = LATE_CANDS.filter(c=>!pick.includes(c));
   // say so at the TOP, next to the count applied, so earlier-month claims aren't missed
-  if(pick.length) $id("ovtContent").insertAdjacentHTML("afterbegin", `<div class="late-banner">${pick.length} more claim${pick.length===1?" is":"s are"} for dates <b>before this rota</b> (${[...new Set(pick.slice().sort((a,b)=>a.date<b.date?-1:1).map(c=>MONTHS[isoToDate(c.date).getMonth()]))].join(" and ")}). They're listed under <b>Late entries</b> at the bottom: tick the ones missing from that month's rota and add them. <button class="btn btn-out tap" style="padding:5px 10px;font-size:12px;margin-left:4px;" onclick="document.querySelector('.late-sec').scrollIntoView({behavior:'smooth'})">Show me</button></div>`);
+  if(pick.length) $id("ovtContent").insertAdjacentHTML("afterbegin", `<div class="late-banner">${pick.length} more claim${pick.length===1?" is":"s are"} for dates <b>before this rota</b> (${[...new Set(pick.slice().sort((a,b)=>a.date<b.date?-1:1).map(c=>MONTHS[isoToDate(c.date).getMonth()]))].join(" and ")}). ${window.OVT_RED_INFO ? "They're below the red line, so they're ticked under <b>Late entries</b> at the bottom: tap <b>Add ticked to late entries</b> to put them on this rota." : "They're listed under <b>Late entries</b> at the bottom: tick the ones missing from that month's rota and add them."} <button class="btn btn-out tap" style="padding:5px 10px;font-size:12px;margin-left:4px;" onclick="document.querySelector('.late-sec').scrollIntoView({behavior:'smooth'})">Show me</button></div>`);
   let h = `<div class="late-sec"><div class="a-ok" style="margin:14px 0 8px;"><strong>Late entries: claims from earlier months</strong></div>`;
   if(pick.length){
-    h += `<p style="font-size:12px;color:var(--muted);margin:0 0 6px;">Ticked ones are missing from that month's rota saved on this device. Where that rota isn't on this device, nothing is ticked: tick the ones that weren't on that month's rota (a whole month at once if you like), then add them.</p>`;
+    h += `<p style="font-size:12px;color:var(--muted);margin:0 0 6px;">${window.OVT_RED_INFO ? "These are below the red line, so they haven't been on a rota yet: all are ticked. Untick any you don't want, then add them." : "Ticked ones are missing from that month's rota saved on this device. Where that rota isn't on this device, nothing is ticked: tick the ones that weren't on that month's rota (a whole month at once if you like), then add them."}</p>`;
     const byMonth = {};
     pick.forEach(c=>{ const d = isoToDate(c.date), k = `${d.getFullYear()}-${String(d.getMonth()).padStart(2,"0")}`; (byMonth[k] = byMonth[k] || {label:`${MONTHS[d.getMonth()]} ${d.getFullYear()}`, items:[]}).items.push(c); });
     Object.keys(byMonth).sort().reverse().forEach(k=>{

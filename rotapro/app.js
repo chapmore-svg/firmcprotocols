@@ -1187,13 +1187,36 @@ function handleOvtFile(input){
   const reader=new FileReader();
   reader.onload=function(e){
     try{
-      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+      window.OVT_FILE_NAME=file.name;
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true,cellStyles:true});
       const ws=wb.Sheets[wb.SheetNames[0]]; // always the live 'Form Responses 1' first sheet (§10)
-      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null});
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,blankrows:true});
+      OVT_RED=findRedLine(ws);
       processOvtRows(rows);
     }catch(err){toast('Could not read spreadsheet');}
   };
   reader.readAsArrayBuffer(file);
+}
+// The red line: each time the overtime is done, the last row dealt with is filled red across the
+// sheet. Only the rows BELOW the last red row are new. Returns that row's index in the rows array,
+// or -1 if there's no red line (e.g. a CSV download, which keeps no colours).
+let OVT_RED=null;
+function isRedFill(cell){
+  const st=cell&&cell.s; if(!st)return false;
+  const rgb=String((st.fgColor&&st.fgColor.rgb)||(st.fill&&st.fill.fgColor&&st.fill.fgColor.rgb)||'').slice(-6);
+  if(!/^[0-9a-f]{6}$/i.test(rgb))return false;
+  const r=parseInt(rgb.slice(0,2),16),g=parseInt(rgb.slice(2,4),16),b=parseInt(rgb.slice(4,6),16);
+  return r>=0xC0&&g<0x70&&b<0x70;
+}
+function findRedLine(ws){
+  if(!ws||!ws['!ref'])return -1;
+  const rg=XLSX.utils.decode_range(ws['!ref']); let last=-1;
+  const nc=Math.min(rg.e.c,rg.s.c+7);
+  for(let R=rg.s.r+1;R<=rg.e.r;R++){
+    let n=0; for(let C=rg.s.c;C<=nc;C++){ if(isRedFill(ws[XLSX.utils.encode_cell({r:R,c:C})]))n++; }
+    if(n>=3)last=R-rg.s.r;                 // index in sheet_to_json(header:1) rows
+  }
+  return last;
 }
 function processOvtRows(rows){
   if(!rows.length){toast('Empty spreadsheet');return;}
@@ -1210,12 +1233,15 @@ function processOvtRows(rows){
   const winStart=S.days[0].date, winEnd=S.days[S.days.length-1].date;
   const applied=[],skipped=[];
   const processed=new Set(); // one entry per person per date (§10.6)
+  const red=(typeof OVT_RED==='number')?OVT_RED:-1; OVT_RED=null;
+  window.OVT_RED_INFO=red>=0?{row:red+1,below:rows.slice(red+1).filter(r=>r&&r.some(v=>v!=null)).length}:null;
 
   for(let i=1;i<rows.length;i++){
     const row=rows[i];
     if(!row||row.every(v=>v==null))continue;
     const rawName=row[cName];
     if(!rawName)continue;
+    if(i<=red){skipped.push({n:rawName,why:'above the red line (already done)',quiet:true,above:true});continue;}
 
     // 1) DATE — read date-only from OVERTIME DATE; ignore its midnight artefact (§10.2)
     const dd=readOvtDate(row[cODate]);
@@ -1254,7 +1280,7 @@ function processOvtRows(rows){
     }
     // 1) inside the coverage window (§10.1)
     // earlier months: offered as LATE entries (pro.js) instead of being dropped
-    if(cand<winStart&&isOt&&typeof lateCandidate==='function'&&lateCandidate({raw:rawName,date:cand,end:tStr,ts:tsDate,row}))continue;
+    if(cand<winStart&&isOt&&typeof lateCandidate==='function'&&lateCandidate({raw:rawName,date:cand,end:tStr,ts:tsDate,row,belowRed:red>=0}))continue;
     if(cand<winStart||cand>winEnd){
       skipped.push({n:rawName,why:`${dd.mo}/${dd.d}/${cand.getFullYear()} is not on this rota${isOt?'':et?` (and ended ${tStr}, before 18:00)`:' (and no end time)'}`,quiet:true});continue;
     }
@@ -1287,7 +1313,10 @@ function processOvtRows(rows){
   }
 
   renderRota();renderAudit();autoSave();
-  let h=`<div class="a-ok" style="margin-bottom:10px;"><strong style="color:var(--pass);">✓ ${applied.length} overtime entr${applied.length===1?'y':'ies'} applied</strong></div>`;
+  const ri=window.OVT_RED_INFO;
+  let h=ri?`<div class="red-info">Red line found at row ${ri.row}: reading the ${ri.below} row${ri.below===1?'':'s'} below it. Everything above it is treated as already done.</div>`
+          :`<div class="red-info none">No red line found${/csv/i.test(String(window.OVT_FILE_NAME||''))?' (a CSV download keeps no colours: download the sheet as Excel, .xlsx)':''}. Every row on the sheet was read.</div>`;
+  h+=`<div class="a-ok" style="margin-bottom:10px;"><strong style="color:var(--pass);">✓ ${applied.length} overtime entr${applied.length===1?'y':'ies'} applied</strong></div>`;
   applied.forEach(a=>{h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);">${a.n} — ${a.d} → <b>${a.s}</b> <span style="color:var(--muted);">(ended ${a.t})</span></div>`;});
   const quiet=skipped.filter(s=>s.quiet), shownSk=skipped.filter(s=>!s.quiet);
   OVT_FIX=[];
@@ -1306,7 +1335,8 @@ function processOvtRows(rows){
     h+=`<p style="font-size:11px;color:var(--muted);margin-top:8px;">Skipped items can be entered manually by tapping the day on the rota.</p>`;
   }
   if(quiet.length){
-    h+=`<details style="margin-top:12px;font-size:12px;"><summary style="color:var(--muted);">${quiet.length} other row${quiet.length===1?'':'s'} on the sheet ignored: leave/absence forms and claims for dates on other months' rotas</summary>`;
+    const ab=quiet.filter(q=>q.above).length;
+    h+=`<details style="margin-top:12px;font-size:12px;"><summary style="color:var(--muted);">${quiet.length} other row${quiet.length===1?'':'s'} on the sheet ignored: ${ab?`${ab} above the red line, `:''}leave/absence forms and claims for dates on other months' rotas</summary>`;
     quiet.forEach(s=>{h+=`<div style="padding:4px 10px;border-bottom:1px solid var(--line);color:var(--muted);">${escHtml(String(s.n))}: ${escHtml(s.why)}</div>`;});
     h+=`</details>`;
   }
