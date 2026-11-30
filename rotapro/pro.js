@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.3";
+const APP_VERSION = "1.2.4";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -389,9 +389,9 @@ let LATE_CANDS = [], LATE_HDR = [];
 function lateCandidate(c){
   const cutoff = new Date(S.year, S.month - LATE_LOOKBACK_MONTHS, 1);
   if(c.date < cutoff) return false;                     // too old: reported as outside the window, as before
-  const mm = matchStaff(c.raw); if(!mm.key) { LATE_CANDS.push({raw:c.raw, date:iso(c.date), status:"noname", why:mm.why}); return true; }
+  const posCol = LATE_HDR.findIndex(h=>h.includes("job position")); const mm = matchStaff(c.raw, iso(c.date), posCol>=0 ? c.row[posCol] : ""); if(!mm.key) { LATE_CANDS.push({raw:c.raw, date:iso(c.date), status:"noname", why:mm.why}); return true; }
   const isoD = iso(c.date), name = S.names[mm.key];
-  const startCol = LATE_HDR.findIndex(h=>h.includes("start"));
+  const startCol = LATE_HDR.findIndex(h=>h.includes("start") && h.includes("time") && !h.includes("date"));   // a start TIME column, if the form has one
   const st = startCol>=0 ? readEndTime(c.row[startCol]) : null;
   const from = st ? `${String(st.h).padStart(2,"0")}:${String(st.mi).padStart(2,"0")}` : "";
   const ts = c.ts ? `${c.ts.getDate()} ${MON3[c.ts.getMonth()]}` : "";

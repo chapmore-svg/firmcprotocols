@@ -1086,7 +1086,36 @@ function tokensAkin(a,b){
 // Match on ANY meaningful word on either side (§10.4), spelling-tolerant, but an EXACT
 // word match always beats a mere spelling-variant — so a variant on one slot can't
 // override a clean exact match on another. Returns {key} or {key:null, why}.
-function matchStaff(formName){
+function staffAliases(){try{return JSON.parse(localStorage.getItem('rotapro.aliases')||'{}');}catch(e){return{};}}
+function saveStaffAlias(formName,rotaName){try{const a=staffAliases();a[normName(formName)]=rotaName;localStorage.setItem('rotapro.aliases',JSON.stringify(a));}catch(e){}}
+// Grades named by the form's "Job position" answer
+function postKeysFor(posText){
+  const t=String(posText||'').toLowerCase();
+  if(/intern/.test(t))return['i1','i2'];
+  if(/senior house|\bsho\b/.test(t))return['sho'];
+  if(/medical officer\s*0?1\b|\bmo\s*0?1\b/.test(t))return['mo1a','mo1b'];
+  if(/medical officer\s*0?2\b|\bmo\s*0?2\b/.test(t))return['mo2'];
+  if(/consultant/.test(t))return['con1','con2'];
+  return null;
+}
+function nameFits(nm,formName){const a=nameTokens(nm),b=nameTokens(formName);return a.some(x=>b.some(y=>x===y||tokensAkin(x,y)));}
+function matchStaff(formName,isoD,posText){
+  // 0) a spelling you've already linked to a rota name
+  const al=staffAliases()[normName(formName)];
+  if(al){const ks=ROLES.filter(r=>[S.names[r.key],...((S.changes[r.key]||[]).map(ch=>ch.name))].includes(al)).map(r=>r.key);
+    const onDay=isoD?ks.filter(k=>nameOn(isoD,k)===al):ks;
+    if(onDay.length===1)return{key:onDay[0]}; if(ks.length===1)return{key:ks[0]};}
+  const r0=matchStaffBase(formName);
+  if(r0.key||!r0.pool||r0.pool.length<2)return r0;
+  // 1) the same name in two posts (e.g. Intern #1 and #2 after a staff change): who held each post THAT day?
+  let pool=r0.pool;
+  if(isoD){const held=pool.filter(k=>nameFits(nameOn(isoD,k)||'',formName)); if(held.length===1)return{key:held[0]}; if(held.length)pool=held;}
+  // 2) the form's "Job position" answer
+  const pk=postKeysFor(posText);
+  if(pk){const byPost=pool.filter(k=>pk.includes(k)); if(byPost.length===1)return{key:byPost[0]};}
+  return r0;
+}
+function matchStaffBase(formName){
   const fTokens=nameTokens(formName);
   if(!fTokens.length)return{key:null,why:'name is blank or initials only'};
   const exact=[],fuzzy=[]; let closest=null,closestD=99;
@@ -1110,9 +1139,9 @@ function matchStaff(formName){
   if(pool.length===1)return{key:pool[0]};
   if(pool.length>1){
     const who=pool.map(k=>`${labelOf(k)} (${S.names[k]})`).join(' and ');
-    return{key:null,why:`this name is in two positions on your rota — ${who}. Remove it from the slot they don't hold, then re-import.`};
+    return{key:null,pool,why:`this name fits more than one position — ${who}. Choose who it is below.`};
   }
-  const hint=closest?` — closest rota name is "${closest.name}"; fix the spelling in Setup so they match`:'';
+  const hint=closest?` — closest rota name is "${closest.name}". Choose who it is below.`:'';
   return{key:null,why:`name not matched to firm staff${hint}`};
 }
 function isOvertimeTime(h,m){
@@ -1139,9 +1168,14 @@ function readEndTime(v){
     const mins=Math.round((v-Math.floor(v))*24*60);
     return{h:Math.floor(mins/60)%24,mi:mins%60};
   }
-  const m=String(v).trim().match(/(\d{1,2}):(\d{2})\s*([ap]m)?/i);
-  if(m){let h=+m[1];const mi=+m[2],ap=(m[3]||'').toLowerCase();
-    if(ap==='pm'&&h<12)h+=12; if(ap==='am'&&h===12)h=0; return{h,mi};}
+  // Text times, e.g. from a CSV download: "11:00:00 PM", "11:00 pm", "11pm", "11.30 p.m.", "23:00".
+  // (The old pattern missed the seconds in "11:00:00 PM", lost the PM and read 11 pm as 11 am.)
+  const t=String(v).trim().toLowerCase();
+  let m=t.match(/(\d{1,2})(?:[:.](\d{2}))?(?::\d{2})?\s*([ap])\.?\s*m\b\.?/);
+  if(m){let h=+m[1];const mi=+(m[2]||0),ap=m[3];
+    if(ap==='p'&&h<12)h+=12; if(ap==='a'&&h===12)h=0; return{h,mi};}
+  m=t.match(/(\d{1,2}):(\d{2})/);
+  if(m)return{h:+m[1]%24,mi:+m[2]};
   return null;
 }
 function handleOvtFile(input){
@@ -1169,6 +1203,7 @@ function processOvtRows(rows){
   let cODate=findCol('overtime','date');
   let cTs=findCol('timestamp');
   let cEndTime=findCol('end of work time'); // authoritative end time (§10.2)
+  let cPos=findCol('job position'); if(cPos<0)cPos=findCol('position');
   if(cName<0||cODate<0){toast('Could not find Name / Overtime Date columns');return;}
   if(cEndTime<0){toast('Could not find the END OF WORK TIME column');return;}
 
@@ -1233,8 +1268,8 @@ function processOvtRows(rows){
     }
 
     // Name match (§10.4) — full-token, ambiguity-aware
-    const mm=matchStaff(rawName);
-    if(!mm.key){skipped.push({n:rawName,why:mm.why});continue;}
+    const mm=matchStaff(rawName,isoD,cPos>=0?row[cPos]:'');
+    if(!mm.key){skipped.push({n:rawName,why:mm.why,fix:{isoD,dayStr,tStr,raw:String(rawName).trim(),pool:mm.pool||null}});continue;}
     const key=mm.key;
 
     const processKey=`${isoD}:${key}`;
@@ -1242,13 +1277,7 @@ function processOvtRows(rows){
       skipped.push({n:S.names[key],why:`${dayStr} — duplicate entry, first one already applied`});continue;
     }
 
-    // Apply to the OvT column only (§10.5). Day-off underneath → *+ / **+.
-    const cur=getE(isoD,key);
-    let ovtSym='+';
-    if(cur.sym==='*')ovtSym='*+';
-    else if(cur.sym==='**')ovtSym='**+';
-    if(!S.over[isoD])S.over[isoD]={};
-    S.over[isoD][key]={sym:cur.sym,ovt:ovtSym,cover:cur.cover||'',ext:cur.ext||'',mark:cur.mark||''};
+    const ovtSym=applyOvtEntry(isoD,key);
     processed.add(processKey);
     const shown=(normName(rawName)===normName(S.names[key]))?S.names[key]:`${String(rawName).trim()} → ${S.names[key]}`;
     applied.push({n:shown,d:dayStr,s:ovtSym,t:tStr});
@@ -1259,11 +1288,43 @@ function processOvtRows(rows){
   applied.forEach(a=>{h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);">${a.n} — ${a.d} → <b>${a.s}</b> <span style="color:var(--muted);">(ended ${a.t})</span></div>`;});
   if(skipped.length){
     h+=`<div class="a-fail" style="margin:12px 0 8px;"><strong style="color:var(--fail);">⚠ ${skipped.length} entr${skipped.length===1?'y':'ies'} skipped — review below</strong></div>`;
-    skipped.forEach(s=>{h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--fail);">${s.n}: ${s.why}</div>`;});
+    OVT_FIX=[];
+    skipped.forEach(s=>{
+      if(!s.fix){h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--fail);">${s.n}: ${s.why}</div>`;return;}
+      const i=OVT_FIX.push(s.fix)-1, f=s.fix;
+      const keys=(f.pool&&f.pool.length?f.pool:ROLES.map(r=>r.key));
+      const opts=keys.map(k=>{const r=ROLES.find(x=>x.key===k);const nm=nameOn(f.isoD,k);return nm?`<option value="${k}">${escHtml(nm)} (${r.label}${k==='mo1a'?' a':k==='mo1b'?' b':''})</option>`:'';}).join('');
+      h+=`<div id="ovtFix${i}" style="font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);"><div style="color:var(--fail);">${escHtml(s.n)} — ${f.dayStr}, ended ${f.tStr}: ${escHtml(s.why)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;"><select id="ovtFixSel${i}" style="flex:1 1 180px;padding:7px;border-radius:8px;border:1.5px solid var(--line);"><option value="">Assign to…</option>${opts}</select>
+        <button class="btn btn-sky tap" style="padding:7px 12px;font-size:12px;" onclick="assignOvt(${i})">Apply</button>
+        <label style="display:flex;gap:4px;align-items:center;color:var(--muted);"><input type="checkbox" id="ovtFixRem${i}" checked> remember "${escHtml(f.raw)}"</label></div></div>`;
+    });
     h+=`<p style="font-size:11px;color:var(--muted);margin-top:8px;">Skipped items can be entered manually by tapping the day on the rota.</p>`;
   }
   document.getElementById('ovtContent').innerHTML=h;
   document.getElementById('ovtOverlay').classList.add('on');
+}
+// Apply to the OvT column only (§10.5). Day-off underneath → *+ / **+.
+function applyOvtEntry(isoD,key){
+  const cur=getE(isoD,key);
+  let ovtSym='+';
+  if(cur.sym==='*')ovtSym='*+';
+  else if(cur.sym==='**')ovtSym='**+';
+  if(!S.over[isoD])S.over[isoD]={};
+  S.over[isoD][key]={sym:cur.sym,ovt:ovtSym,cover:cur.cover||'',ext:cur.ext||'',mark:cur.mark||''};
+  return ovtSym;
+}
+// A skipped entry whose name couldn't be matched: you choose the person in the review.
+let OVT_FIX=[];
+function assignOvt(i){
+  const f=OVT_FIX[i]; if(!f)return;
+  const key=document.getElementById('ovtFixSel'+i).value; if(!key){toast('Choose who it is first');return;}
+  const ex=S.over[f.isoD]&&S.over[f.isoD][key];
+  if(ex&&ex.ovt){toast(`${nameOn(f.isoD,key)} already has overtime on ${f.dayStr}`);return;}
+  const sym=applyOvtEntry(f.isoD,key);
+  if(document.getElementById('ovtFixRem'+i).checked)saveStaffAlias(f.raw,nameOn(f.isoD,key));
+  document.getElementById('ovtFix'+i).innerHTML=`<span style="color:var(--pass);">✓ ${f.raw} — ${f.dayStr} → <b>${sym}</b> applied to ${nameOn(f.isoD,key)}</span>`;
+  renderRota();renderAudit();autoSave();
 }
 function closeOvt(){document.getElementById('ovtOverlay').classList.remove('on');}
 
