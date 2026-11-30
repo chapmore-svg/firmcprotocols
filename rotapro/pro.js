@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.6";
+const APP_VERSION = "1.2.7";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -239,7 +239,7 @@ const LATE_TYPES = [
   {v:"*+",  short:"Overtime, Day Off 1 (*+)", long:"Overtime on Day Off 1 (*+, Sat rate)", from:"", to:"", ot:true, grp:"Overtime"},
   {v:"**+", short:"Overtime, Day Off 2 (**+)",long:"Overtime on Day Off 2 (**+, Sun rate)",from:"", to:"", ot:true, grp:"Overtime"},
 ];
-const LATE_LOOKBACK_MONTHS = 2;   // the form scan looks this far back before the rota's month
+const LATE_LOOKBACK_MONTHS = 1;   // only overtime since the last rota: the month before this rota's month
 const lateType = v => LATE_TYPES.find(t=>t.v===v) || LATE_TYPES[0];
 const isoToDate = s => new Date(s+"T00:00:00");
 function lateDayStr(isoD){ const d = isoToDate(isoD); return `${DAYS[wd(d)]} ${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; }
@@ -385,10 +385,15 @@ async function removeLateEntry(id){
 }
 
 /* ---------- from the Google Form spreadsheet ---------- */
-let LATE_CANDS = [], LATE_HDR = [];
+let LATE_CANDS = [], LATE_HDR = [], LATE_OLD = [];
 function lateCandidate(c){
   const cutoff = new Date(S.year, S.month - LATE_LOOKBACK_MONTHS, 1);
-  if(c.date < cutoff && !c.belowRed) return false;      // too old (below the red line everything is new, however old)
+  if(c.date < cutoff){
+    // older than the last rota: not accepted. Below the red line it's a NEW submission, so show it, in red.
+    if(!c.belowRed) return false;
+    LATE_OLD.push({raw:String(c.raw).trim(), date:iso(c.date), end:c.end, ts:c.ts ? `${c.ts.getDate()} ${MON3[c.ts.getMonth()]}` : ""});
+    return true;
+  }
   const posCol = LATE_HDR.findIndex(h=>h.includes("job position")); const mm = matchStaff(c.raw, iso(c.date), posCol>=0 ? c.row[posCol] : ""); if(!mm.key) { LATE_CANDS.push({raw:c.raw, date:iso(c.date), status:"noname", why:mm.why}); return true; }
   const isoD = iso(c.date), name = S.names[mm.key];
   const startCol = LATE_HDR.findIndex(h=>h.includes("start") && h.includes("time") && !h.includes("date"));   // a start TIME column, if the form has one
@@ -410,8 +415,17 @@ function lateCandidate(c){
 }
 const _processOvtRowsLate = processOvtRows;
 processOvtRows = function(rows){
-  LATE_CANDS = []; LATE_HDR = (rows[0]||[]).map(x=>String(x||"").toLowerCase());
+  LATE_CANDS = []; LATE_OLD = []; LATE_HDR = (rows[0]||[]).map(x=>String(x||"").toLowerCase());
   _processOvtRowsLate(rows);
+  if(LATE_OLD.length){
+    const since = new Date(S.year, S.month - LATE_LOOKBACK_MONTHS, 1);
+    const box = `<div class="old-box"><b>⛔ ${LATE_OLD.length} claim${LATE_OLD.length===1?"":"s"} thrown out: dated before ${MONTHS[since.getMonth()]} ${since.getFullYear()}</b>
+      <p>Only overtime done since the last rota (${MONTHS[since.getMonth()]} ${since.getFullYear()} onward) is accepted. These were sent in late and are not added:</p>
+      ${LATE_OLD.sort((a,b)=>a.date<b.date?-1:1).map(o=>`<div class="old-row">${escHtml(o.raw)} — ${lateDayStr(o.date)}, ended ${o.end}${o.ts?` <i>(submitted ${o.ts})</i>`:""}</div>`).join("")}
+      <p class="fine" style="text-align:left;margin-top:6px;">If one of these must be paid, add it yourself with <b>+ Late entry</b> under the rota.</p></div>`;
+    const ri = document.querySelector("#ovtContent .red-info");
+    ri ? ri.insertAdjacentHTML("afterend", box) : $id("ovtContent").insertAdjacentHTML("afterbegin", box);
+  }
   if(!LATE_CANDS.length) return;
   const pick = LATE_CANDS.filter(c=>c.status==="missed"||c.status==="unchecked")
     .sort((a,b)=>(a.status==="missed"?0:1)-(b.status==="missed"?0:1) || (a.date<b.date?-1:1));

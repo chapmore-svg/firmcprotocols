@@ -339,3 +339,5 @@ body.wide .stepper{max-width:1500px;}
 .late-month{margin-top:8px; border:1px solid var(--line); border-radius:10px; overflow:hidden;} .late-mh{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 10px; background:#F3F6FA; font-size:12.5px;} .late-mh .btn{margin-left:auto;}
 .red-info{margin:0 0 10px; padding:9px 12px; border-radius:10px; background:#FDECEA; border:1px solid #F3B8B2; border-left:5px solid #D32F2F; font-size:12.5px;}
 .red-info.none{background:#F3F6FA; border-color:var(--line); border-left-color:#9AA9BA;}
+.old-box{margin:0 0 10px; padding:10px 12px; border-radius:10px; background:#FDECEA; border:1.5px solid #D32F2F; color:#8A1C1C; font-size:12.5px;}
+.old-box p{margin:4px 0;} .old-row{padding:4px 0; border-top:1px solid #F3B8B2; font-weight:600;}
