@@ -41,7 +41,7 @@
   <button class="step tap" id="tab-export" onclick="goTab('export')"><i>4</i><span>Export</span></button>
 </nav>
 
-<input type="file" id="rotaFileInput" style="display:none;" accept=".txt,.json" onchange="loadRotaFile(this)">
+<input type="file" id="rotaFileInput" style="display:none;" onchange="loadRotaFile(this)">
 
 <div class="body">
 
@@ -60,6 +60,9 @@
       <button class="btn-hero-2 tap" onclick="newMonth()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New month's rota
       </button>
+      <button class="btn-hero-2 tap" onclick="openRotaFile()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m0 0l-2.5-2.5M12 16l2.5-2.5"/></svg> Load a saved rota (e.g. from Drive)
+      </button>
     </div>
 
     <div class="install-card" id="install-card" hidden></div>
@@ -73,9 +76,9 @@
         <span class="tile-ico t-blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M12 13v5M9.5 15.5h5"/></svg></span>
         <b>New month</b><small>Set the month and duty cycle, then generate</small>
       </button>
-      <button class="tile tap" onclick="document.getElementById('rotaFileInput').click()">
+      <button class="tile tap" onclick="openRotaFile()">
         <span class="tile-ico t-teal"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
-        <b>Open a rota file</b><small>Continue a rota saved on another device</small>
+        <b>Load a rota file</b><small>Continue a rota saved in Drive or on another device</small>
       </button>
       <button class="tile tap" onclick="goTab('settings')">
         <span class="tile-ico t-slate"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/></svg></span>
@@ -172,6 +175,7 @@
           <div id="rotaSaveStatus" class="fine" style="margin:2px 0 0;text-align:left;">Saved automatically on this device. Save a file to continue on another device.</div>
         </div>
         <button class="btn btn-out tap" onclick="saveRotaFile()">Save rota file</button>
+        <button class="btn btn-out tap" onclick="openRotaFile()">Load a rota file</button>
       </div>
     </div>
     <div class="nextbar"><button class="btn btn-sky btn-lg tap" onclick="goTab('audit')">Check the rota
@@ -230,9 +234,10 @@
       <div class="info" style="margin-top:12px;">
         1. Tap <b>Save rota file</b> on this device.<br>
         2. Move the file to Google Drive (or email it to yourself).<br>
-        3. On the other device, open Rota Pro and tap <b>Open a rota file</b>.
+        3. On the other device, open Rota Pro and tap <b>Load a saved rota</b> on the home screen, then choose the file (in Drive on a phone or tablet).
       </div>
       <button class="btn btn-out btn-block tap" onclick="saveRotaFile()">Save rota file</button>
+      <button class="btn btn-out btn-block tap" style="margin-top:8px;" onclick="openRotaFile()">Load a rota file</button>
       <button class="btn btn-out btn-block tap" style="margin-top:8px;" onclick="copySpec()">Copy rota data for Claude</button>
     </details>
   </div>

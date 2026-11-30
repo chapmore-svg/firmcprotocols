@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.2";
+const APP_VERSION = "1.2.3";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -843,6 +843,51 @@ buildNamesForm();
 { const now = new Date(); S.month = now.getMonth(); S.year = now.getFullYear(); }
 $id("selM").value = S.month; $id("selY").value = S.year;
 checkContinuity();
+
+/* ============ rota files: move a rota between devices (e.g. through Google Drive) ============ */
+function openRotaFile(){ $id("rotaFileInput").click(); }
+loadRotaFile = function(input){
+  const file = input.files && input.files[0]; input.value = ""; if(!file) return;
+  const fr = new FileReader();
+  fr.onerror = ()=>toast("Couldn't open that file. If it's in Drive, check it has finished downloading.");
+  fr.onload = async ()=>{
+    let d; try{ d = JSON.parse(String(fr.result).replace(/^﻿/, "")); }catch(_){ d = null; }
+    if(!d || !d.days || !d.names || d.month===undefined || !d.year){
+      await choose("That isn't a rota file", `<p><b>${escHtml(file.name)}</b> isn't a Rota Pro rota file.</p><p>Choose the file made by <b>Save rota file</b>. Its name ends in <b>_rota_WORKING.txt</b>, for example <i>${escHtml(filePrefix())}_DECEMBER_2026_rota_WORKING.txt</i>.</p>`, [{label:"OK", value:true, primary:true}]);
+      return;
+    }
+    const label = `${MONTHS[d.month]} ${d.year}`;
+    let here = null; try{ here = localStorage.getItem(`firmc-${d.year}-${d.month}`); }catch(_){}
+    if(here && here!==JSON.stringify(d)){
+      const ok = await choose(`Replace the ${label} rota on this device?`, `<p>This device already has a ${label} rota. Loading <b>${escHtml(file.name)}</b> replaces it with the version in the file.</p>`,
+        [{label:"Load the file's version", value:true, primary:true},{label:"Cancel", value:false, ghost:true}]);
+      if(!ok) return;
+    }
+    restoreSnapshot(d); autoSave(); goTab("rota");
+    toast(`${label} rota loaded ✓ Carry on where you left off.`);
+  };
+  fr.readAsText(file);
+};
+// Phones and tablets have no "Save as" window, so offer the share menu (Drive) as well as Downloads.
+const _saveRotaFileOrig = saveRotaFile;
+saveRotaFile = async function(){
+  if(!S.built){ toast("Generate the rota first"); return; }
+  if(window.showSaveFilePicker) return _saveRotaFileOrig();      // computers: Save-as window (e.g. into Google Drive)
+  const name = `${filePrefix()}_${MONTHS[S.month].toUpperCase()}_${S.year}_rota_WORKING.txt`;
+  const file = new File([JSON.stringify(rotaSnapshot(), null, 1)], name, {type:"text/plain"});
+  if(!canShareOne(file)) return _saveRotaFileOrig();
+  const c = await choose("Save the rota file", `<p>Save it to <b>Google Drive</b> to carry on from another device. In the share menu, choose <b>Drive</b>, pick a folder (for example <b>Pro Apps</b>) and tap <b>Save</b>.</p>`,
+    [{label:"Save to Google Drive", value:"drive", primary:true},{label:"Save to Downloads", value:"dl"},{label:"Cancel", value:null, ghost:true}]);
+  if(c==="dl") return _saveRotaFileOrig();
+  if(c!=="drive") return;
+  try{ await navigator.share({files:[file], title:name}); toast("Rota file sent ✓ Check it appears in Drive."); markRotaSaved("sent to the share menu (Drive)"); }
+  catch(e){ if(e.name!=="AbortError"){ toast("The share menu didn't open. Saving to Downloads instead."); _saveRotaFileOrig(); } }
+};
+function markRotaSaved(where){
+  const el = $id("rotaSaveStatus"); if(!el) return; const n = new Date();
+  el.textContent = `Last saved ${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}, ${where}.`; el.style.color = "var(--pass)";
+}
+
 if(!loadActive(true)) tryLoad();
 if(S.built) ensureYear(S.year), $id("selY").value = S.year;
 renderAudit();
