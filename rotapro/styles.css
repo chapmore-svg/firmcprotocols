@@ -352,3 +352,4 @@ body.wide .stepper{max-width:1500px;}
 .ot-tag{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:#E8710A; color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.03em;}
 .srow.has-ot{border-left:4px solid #E8710A;}
 .pill.on.ot{border-color:#E8710A; background:#E8710A;}
+.late-word{color:#B42318; font-weight:800; text-transform:uppercase; font-size:.72rem; letter-spacing:.03em;}

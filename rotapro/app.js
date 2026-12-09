@@ -90,6 +90,11 @@ function buildDayList(y,m){
 }
 
 // Assign duty based on cycle, anchored to first FULL week of the month
+// Accounts submission date (optional): the rota ENDS on that date. Online overtime must be in
+// by the end of the day two days before the rota's last date (e.g. last date 3 Jan -> by 1 Jan).
+function rotaLastDate(){return S.days.length?S.days[S.days.length-1].date:null;}
+function ovtDeadline(){const l=rotaLastDate();if(!l)return null;const d=addDays(l,-2);d.setHours(23,59,59,999);return d;}
+function fmtDay(d){return `${DAYS[wd(d)]} ${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`;}
 function assignDuty(days,y,m,startCycle){
   // Find the Monday of the first week that starts within or at the month
   // We anchor startCycle to the week containing the 1st of the month
@@ -421,8 +426,19 @@ function loadPrevRotaForMerge(input){
 function generate(){
   ALL_EDIT.forEach(r=>{const el=document.getElementById('n-'+r.key);if(el)S.names[r.key]=el.value.trim();});
   S.days=buildDayList(S.year,S.month);
+  const sb=S.submitBy||'';
+  if(sb){
+    if(sb<iso(new Date(S.year,S.month,1))){toast('The submission date must be in or after '+MONTHS[S.month]);return;}
+    // build whole Mon–Sun weeks up to the submission date (days off are shared out week by week) ...
+    let last=S.days[S.days.length-1].date;
+    while(iso(last)<sb||wd(last)!==6){last=addDays(last,1);S.days.push({date:new Date(last),inMonth:last.getMonth()===S.month});}
+  }
   assignDuty(S.days,S.year,S.month,S.cycle);
   S.offs=autoOffs(S.days);
+  if(sb){ // ... then end the rota on that date
+    S.days=S.days.filter(d=>iso(d.date)<=sb);
+    Object.keys(S.offs).forEach(k=>{if(k>sb)delete S.offs[k];});
+  }
   S.over={};
   S.holidays={};
   if(S.lateFor!==`${S.year}-${S.month}`){S.late=[];S.lateFor=`${S.year}-${S.month}`;} // regenerating the same month keeps its late entries
@@ -870,7 +886,7 @@ function runAudit(){
   if(seq.length>=3){
     const base=seq.slice(0,3);
     if(new Set(base).size===3&&!base.includes(null)){
-      seq.forEach((c,i)=>{if(c!==base[i%3])issues.push({w:`Week ${i+1}`,m:`Duty cycle breaks pattern (expected ${base[i%3]}, got ${c||'?'})`});});
+      seq.forEach((c,i)=>{if(weeks[i].length<7)return; /* a short last week (rota ends on the accounts date) */ if(c!==base[i%3])issues.push({w:`Week ${i+1}`,m:`Duty cycle breaks pattern (expected ${base[i%3]}, got ${c||'?'})`});});
     }
   }
   // Weekend-to-Monday constraint: no Week C (Sat+Sun) immediately followed by Week B (Monday duty)
@@ -882,7 +898,9 @@ function runAudit(){
   const ssGot={};ROLES.forEach(r=>ssGot[r.key]=false);
   weeks.forEach((week,wi)=>{
     const wl=`Week ${wi+1}`;
+    const shortWk=week.length<7;   // rota cut short by the accounts submission date: its days off come from the full week
     ROLES.forEach(r=>{
+      if(shortWk)return;
       // Segment the week by occupant (changeovers/vacancies) — entitlement per occupant:
       // hold 7 days → 2 off, 6 days → 1 off, 5 or fewer → 0 off. Only DOH cancels an earned day-off.
       const segs=slotSegments(week,r.key);
@@ -1234,6 +1252,7 @@ function processOvtRows(rows){
   const applied=[],skipped=[];
   const processed=new Set(); // one entry per person per date (§10.6)
   const red=(typeof OVT_RED==='number')?OVT_RED:-1; OVT_RED=null;
+  const deadline=ovtDeadline();
   window.OVT_RED_INFO=red>=0?{row:red+1,below:rows.slice(red+1).filter(r=>r&&r.some(v=>v!=null)).length}:null;
 
   for(let i=1;i<rows.length;i++){
@@ -1264,6 +1283,12 @@ function processOvtRows(rows){
       const tv=row[cTs];
       if(tv instanceof Date&&!isNaN(tv))tsDate=tv;
       else{const p=readOvtDate(tv);if(p&&p.y)tsDate=new Date(p.y,p.mo-1,p.d);}
+    }
+    // submitted after the online deadline: refused (shown in red), whatever date it's for
+    if(deadline&&tsDate&&tsDate>deadline){
+      const od=dd.y?new Date(dd.y,dd.mo-1,dd.d):null;
+      skipped.push({n:rawName,why:`${od?fmtDay(od):'(no date)'}${tStr?`, ended ${tStr}`:''}`,sub:fmtDay(tsDate),tooLate:true,
+        claim:{raw:String(rawName).trim(),date:od?iso(od):'',end:tStr,sub:fmtDay(tsDate),pos:cPos>=0?row[cPos]:''}});continue;
     }
     if(dd.y){
       cand=new Date(dd.y,dd.mo-1,dd.d);
@@ -1318,7 +1343,16 @@ function processOvtRows(rows){
           :`<div class="red-info none">No red line found${/csv/i.test(String(window.OVT_FILE_NAME||''))?' (a CSV download keeps no colours: download the sheet as Excel, .xlsx)':''}. Every row on the sheet was read.</div>`;
   h+=`<div class="a-ok" style="margin-bottom:10px;"><strong style="color:var(--pass);">✓ ${applied.length} overtime entr${applied.length===1?'y':'ies'} applied</strong></div>`;
   applied.forEach(a=>{h+=`<div style="font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line);">${a.n} — ${a.d} → <b>${a.s}</b> <span style="color:var(--muted);">(ended ${a.t})</span></div>`;});
-  const quiet=skipped.filter(s=>s.quiet), shownSk=skipped.filter(s=>!s.quiet);
+  const tooLate=skipped.filter(s=>s.tooLate);
+  const quiet=skipped.filter(s=>s.quiet), shownSk=skipped.filter(s=>!s.quiet&&!s.tooLate);
+  if(tooLate.length){
+    h+=`<div class="old-box"><b>⛔ ${tooLate.length} claim${tooLate.length===1?'':'s'} refused: OVERTIME SUBMISSION LATE</b>
+      <p>The deadline for this rota was the end of <b>${fmtDay(deadline)}</b> (two days before its last date, ${fmtDay(rotaLastDate())}). These were submitted after it and are not added:</p>
+      ${tooLate.map((s,i)=>`<div class="old-row" id="lateRef${i}">${escHtml(String(s.n))} — ${escHtml(s.why)}: <span class="late-word">Overtime submission late</span> <i>(submitted ${escHtml(s.sub)})</i>
+        ${s.claim&&s.claim.date?`<button class="btn btn-out tap" style="padding:3px 10px;font-size:11.5px;margin-left:6px;" onclick="acceptLateClaim(${i})">Accept anyway…</button>`:''}</div>`).join('')}
+      <p class="fine" style="text-align:left;margin-top:6px;">Only with a good reason: <b>Accept anyway…</b> asks for the reason, then puts the claim in the <b>Late entries</b> table with that reason beside it.</p></div>`;
+    window.OVT_REFUSED=tooLate.map(s=>s.claim);
+  }
   OVT_FIX=[];
   if(shownSk.length){
     h+=`<div class="a-fail" style="margin:12px 0 8px;"><strong style="color:var(--fail);">⚠ ${shownSk.length} claim${shownSk.length===1?'':'s'} for this rota not applied — reasons below</strong></div>`;
@@ -1457,7 +1491,7 @@ function prevMonthKey(){
   return`firmc-${y}-${m}`;
 }
 function rotaSnapshot(){
-  return {year:S.year,month:S.month,cycle:S.cycle,names:S.names,changes:S.changes,offs:S.offs,over:S.over,holidays:S.holidays,late:S.late||[],lateFor:S.lateFor||'',
+  return {year:S.year,month:S.month,cycle:S.cycle,names:S.names,changes:S.changes,offs:S.offs,over:S.over,holidays:S.holidays,late:S.late||[],lateFor:S.lateFor||'',submitBy:S.submitBy||'',
     days:S.days.map(d=>({d:iso(d.date),im:d.inMonth,dt:d.duty}))};
 }
 // Silent auto-save — runs after every change so nothing is ever lost
@@ -1505,7 +1539,7 @@ function loadActive(quiet){
 }
 function restoreSnapshot(d){
   S.year=d.year;S.month=d.month;
-  S.names={...teamDefaults(),...(d.names||{})};S.changes=d.changes||{};S.cycle=d.cycle||'A';S.offs=d.offs||{};S.over=d.over||{};S.holidays=d.holidays||{};S.late=d.late||[];S.lateFor=d.lateFor||`${d.year}-${d.month}`;
+  S.names={...teamDefaults(),...(d.names||{})};S.changes=d.changes||{};S.cycle=d.cycle||'A';S.offs=d.offs||{};S.over=d.over||{};S.holidays=d.holidays||{};S.late=d.late||[];S.submitBy=d.submitBy||'';{const el=document.getElementById('selSub');if(el)el.value=S.submitBy;}S.lateFor=d.lateFor||`${d.year}-${d.month}`;
   // Migrate older saves: rotation markers used to live in `sym`. Move them to `mark`
   // so they can coexist with leave. (ASSUMED) is the old spelling of (AD).
   Object.values(S.over).forEach(day=>Object.values(day).forEach(e=>{
@@ -1748,7 +1782,7 @@ function finalCheck(){
   const fmt=d=>`${DAYS[wd(d)]} ${d.getDate()} ${MON3[d.getMonth()]}`;
   let stats=`<div style="font-size:12px;color:var(--muted);line-height:1.8;margin-top:8px;">`;
   stats+=`Rota: <b>${MONTHS[S.month]} ${S.year}</b><br>`;
-  stats+=`Coverage: <b>${fmt(first)} → ${fmt(last)}</b> (${S.days.length} days, ${S.days.length/7} weeks)<br>`;
+  stats+=`Coverage: <b>${fmt(first)} → ${fmt(last)}</b> (${S.days.length} days, ${Math.ceil(S.days.length/7)} weeks)<br>`;
   stats+=`Duty days: <b>${S.days.filter(d=>d.duty).length}</b> · Starts Monday: <b>${wd(first)===0?'Yes ✓':'NO ✗'}</b> · Ends Sunday: <b>${wd(last)===6?'Yes ✓':'NO ✗'}</b>`;
   stats+=`</div>`;
   if(issues.length===0){

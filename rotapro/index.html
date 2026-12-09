@@ -126,6 +126,11 @@
           <select id="selY" onchange="stateChange()"></select>
         </div>
       </div>
+      <div class="field" style="margin-top:12px;">
+        <label class="lbl" for="selSub">Accounts submission date (optional)</label>
+        <input type="date" id="selSub" onchange="setSubmitBy(this.value)">
+        <p class="hint" id="subInfo" style="margin-top:6px;">Leave blank to use the usual dates. If accounts gives you a submission date, the rota ends on that date.</p>
+      </div>
     </div>
 
     <div class="card">

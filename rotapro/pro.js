@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.2.9";
+const APP_VERSION = "1.3.0";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -612,7 +612,7 @@ function renderExport(){
   renderPreview();
   if(!S.built) return;
   const issues = runAudit(), duty = S.days.filter(d=>d.duty).length;
-  $id("export-sub").textContent = `${MONTHS[S.month]} ${S.year} · ${S.days.length/7} weeks · ${duty} duty days · ${issues.length ? issues.length+" check issue"+(issues.length>1?"s":"") : "all checks pass ✓"}`;
+  $id("export-sub").textContent = `${MONTHS[S.month]} ${S.year} · ${Math.ceil(S.days.length/7)} weeks · ${duty} duty days · ${issues.length ? issues.length+" check issue"+(issues.length>1?"s":"") : "all checks pass ✓"}`;
   const st = proSettings();
   $id("att-pdf").checked = st.attachPdf==="1"; $id("att-xlsx").checked = st.attachXlsx==="1";
   const shP = canShareOne(new File([""],"x.pdf",{type:"application/pdf"})), shX = canShareOne(new File([""],"x.xlsx",{type:XLSX_MIME}));
@@ -913,7 +913,53 @@ function markRotaSaved(where){
   el.textContent = `Last saved ${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}, ${where}.`; el.style.color = "var(--pass)";
 }
 
+
+/* ============ accounts submission date + online overtime deadline ============ */
+function setSubmitBy(v){ S.submitBy = v || ""; renderSubmitInfo(); if(S.built) toast("Tap Generate to apply the new end date"); }
+function renderSubmitInfo(){
+  const el = $id("subInfo"); if(!el) return;
+  const days = buildDayList(+$id("selY").value, +$id("selM").value);
+  const end = S.submitBy ? isoToDate(S.submitBy) : days[days.length-1].date;
+  const dl = addDays(end, -2);
+  el.innerHTML = `${S.submitBy ? "The rota ends on the submission date" : "Usual dates"}: <b>${fmtDay(days[0].date)} to ${fmtDay(end)}</b>. Online overtime must be in by the end of <b>${fmtDay(dl)}</b>; later submissions are refused.` + (S.submitBy ? ` <button class="linkbtn" onclick="$id('selSub').value='';setSubmitBy('')">Clear date</button>` : "");
+}
+const _stateChangeSub = stateChange;
+stateChange = function(){ _stateChangeSub(); renderSubmitInfo(); };
+const _newMonthSub = newMonth;
+newMonth = function(){ S.submitBy = ""; const el = $id("selSub"); if(el) el.value = ""; _newMonthSub(); renderSubmitInfo(); };
+const _renderRotaSub = renderRota;
+renderRota = function(){
+  _renderRotaSub();
+  const sub = $id("rota-sub"); if(!sub) return;
+  if(!S.built){ sub.textContent = "Planner view. Duty days are highlighted; tap any cell to edit."; return; }
+  const dl = ovtDeadline();
+  sub.innerHTML = `${fmtDay(S.days[0].date)} to ${fmtDay(rotaLastDate())}${S.submitBy?" (accounts submission date)":""} · <b>online overtime deadline: end of ${fmtDay(dl)}</b>`;
+};
+
+
+// A claim refused as "Overtime submission late" can still be accepted, but only with a reason.
+async function acceptLateClaim(i){
+  const c = (window.OVT_REFUSED||[])[i]; if(!c) return;
+  const mm = matchStaff(c.raw, c.date, c.pos);
+  const name = mm.key ? nameOn(c.date, mm.key) || S.names[mm.key] : c.raw;
+  const html = `<p><b>${escHtml(name)}</b> — ${lateDayStr(c.date)}, ended ${escHtml(c.end)}.<br>Submitted ${escHtml(c.sub)}, after the deadline.</p>
+    <label class="field"><span class="lbl">Reason for accepting it (printed on the rota)</span><textarea id="acc-why" rows="3" placeholder="e.g. On sick leave 1–4 Jan, unable to submit"></textarea></label>
+    <p class="le-err" id="acc-err" hidden></p>`;
+  const go = choose("Accept a late submission?", html, [{label:"Accept as a late entry", value:"ok", primary:true},{label:"Cancel", value:null, ghost:true}]);
+  const btn = $id("dlg-actions").querySelector(".btn-sky"), done = btn.onclick;
+  btn.onclick = ()=>{ const w = $id("acc-why").value.trim(); if(w.length < 5){ const e = $id("acc-err"); e.textContent = "Type the reason you're accepting it."; e.hidden = false; return; } done(); };
+  if(await go!=="ok") return;
+  const why = $id("acc-why").value.trim();
+  if((S.late||[]).some(x=>x.date===c.date && normName(x.name)===normName(name) && x.to===c.end)){ toast("That claim is already in the Late entries table"); return; }
+  S.late = (S.late||[]).concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), src:"form", name, key:mm.key||"", post:mm.key?roleLabelOf(mm.key):"",
+    type:"+", date:c.date, from:"", to:c.end, note:`Submitted late (${c.sub}). Accepted: ${why}`});
+  S.lateFor = `${S.year}-${S.month}`; autoSave(); renderLateCard();
+  const row = $id("lateRef"+i); if(row) row.innerHTML = `<span style="color:var(--pass);">✓ ${escHtml(name)} — ${lateDayStr(c.date)} accepted as a late entry (${escHtml(why)})</span>`;
+  toast("Accepted as a late entry ✓");
+}
+
 if(!loadActive(true)) tryLoad();
+renderSubmitInfo();
 if(S.built) ensureYear(S.year), $id("selY").value = S.year;
 renderAudit();
 goTab(START_PANE, true);
