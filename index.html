@@ -632,7 +632,7 @@
 
   <footer>
     <div class="copyright">Prepared by Dr. C. Longmore, MBBS, DM, FACS. © 2026.</div>
-    <div class="ver">Version 2.0 · December 2026 · scoring tools added</div>
+    <div class="ver">Version 2.1 · December 2026 · trauma &amp; vascular scores added</div>
     </footer>
 </div>
 
@@ -7557,7 +7557,7 @@
    ref:'Boey J, Wong J, Ong GB. <i>Ann Surg</i> 1982;196:265–9. Boey J et al. <i>Ann Surg</i> 1987;205:22–6.'},
 
   /* ── ACUTE CARE ── */
-  {id:'qsofa',group:'Sepsis & acute care',icon:'🦠',title:'qSOFA',
+  {id:'qsofa',group:'Sepsis',icon:'🦠',title:'qSOFA',
    sub:'Bedside prompt for sepsis with poor outcome',protos:['postchecklist','ssi','footemerg'],
    fields:[
     {t:'c',k:'a',p:1,label:'Respiratory rate ≥ 22 / min'},
@@ -7570,7 +7570,136 @@
    },
    ref:'Seymour CW et al. <i>JAMA</i> 2016;315:762–74. Evans L et al. Surviving Sepsis Campaign 2021. <i>Crit Care Med</i> 2021;49:e1063–e1143.'},
 
-  {id:'gcs',group:'Sepsis & acute care',icon:'🧠',title:'Glasgow Coma Scale',
+
+  /* ── TRAUMA ── */
+  {id:'shock',group:'Trauma',trauma:true,icon:'🩸',title:'Haemorrhagic Shock Class (ATLS)',
+   sub:'Classes I – IV · estimated blood loss · need for blood',protos:['traumaprimary'],
+   intro:'Pick the finding closest to the patient for each sign. The class shown is the <b>highest</b> any sign points to — treat to the worst sign.',
+   fields:[
+    {t:'r',k:'hr',label:'Heart rate',opts:[{l:'< 100 / min',p:1},{l:'100 – 120 / min',p:2},{l:'120 – 140 / min',p:3},{l:'> 140 / min',p:4}]},
+    {t:'r',k:'bp',label:'Systolic BP',opts:[{l:'Normal',p:1},{l:'Normal, but narrowed pulse pressure',p:2},{l:'Decreased',p:3},{l:'Greatly decreased',p:4}]},
+    {t:'r',k:'rr',label:'Respiratory rate',opts:[{l:'14 – 20 / min',p:1},{l:'20 – 30 / min',p:2},{l:'30 – 40 / min',p:3},{l:'> 35 / min',p:4}]},
+    {t:'r',k:'uo',label:'Urine output',opts:[{l:'> 30 ml/hr',p:1},{l:'20 – 30 ml/hr',p:2},{l:'5 – 15 ml/hr',p:3},{l:'Negligible',p:4}]},
+    {t:'r',k:'cns',label:'Mental status',opts:[{l:'Slightly anxious',p:1},{l:'Mildly anxious',p:2},{l:'Anxious, confused',p:3},{l:'Confused, lethargic',p:4}]},
+    {t:'r',k:'bd',label:'Base deficit (if a blood gas is available)',opts:[{l:'0 to −2 mEq/L',p:1},{l:'−2 to −6 mEq/L',p:2},{l:'−6 to −10 mEq/L',p:3},{l:'Worse than −10 mEq/L',p:4}]}
+   ],
+   scoreLabel:'Class',
+   extra:'<div class="cgroup"><div class="ghead">ATLS classes at a glance</div><div style="overflow-x:auto;padding:0 12px 12px"><table class="tbl"><tr><th></th><th>I</th><th>II</th><th>III</th><th>IV</th></tr>'+
+     '<tr><td>Blood loss</td><td>&lt; 15%<br>&lt; 750 ml</td><td>15–30%<br>750–1500 ml</td><td>31–40%<br>1500–2000 ml</td><td>&gt; 40%<br>&gt; 2000 ml</td></tr>'+
+     '<tr><td>Heart rate</td><td>↔</td><td>↔ / ↑</td><td>↑</td><td>↑↑</td></tr>'+
+     '<tr><td>Systolic BP</td><td>↔</td><td>↔</td><td>↔ / ↓</td><td>↓</td></tr>'+
+     '<tr><td>Pulse pressure</td><td>↔</td><td>↓</td><td>↓</td><td>↓</td></tr>'+
+     '<tr><td>Resp. rate</td><td>↔</td><td>↔</td><td>↔ / ↑</td><td>↑</td></tr>'+
+     '<tr><td>Urine output</td><td>↔</td><td>↔</td><td>↓</td><td>↓↓</td></tr>'+
+     '<tr><td>GCS</td><td>↔</td><td>↔</td><td>↓</td><td>↓</td></tr>'+
+     '<tr><td>Base deficit</td><td>0 to −2</td><td>−2 to −6</td><td>−6 to −10</td><td>&lt; −10</td></tr>'+
+     '<tr><td>Blood products</td><td>Monitor</td><td>Possible</td><td>Yes</td><td>Massive transfusion protocol</td></tr></table>'+
+     '<p class="note">Based on a 70 kg adult (blood volume ≈ 70 ml/kg). Tachycardia may be absent with beta-blockers, in the elderly, athletes or with pacemakers; pregnancy masks early loss. Hypotension is a LATE sign.</p></div></div>',
+   compute:function(s){
+     var mx=0,n=0;['hr','bp','rr','uo','cns','bd'].forEach(function(k){if(s[k]!=null){n++;mx=Math.max(mx,s[k]+1);}});
+     if(!n)return{lv:'',l:'Select the patient’s signs',d:'',score:'—'};
+     var R=['','I','II','III','IV'][mx];
+     return [null,
+      {lv:'green',score:R,l:'Class I — < 15% blood loss (< 750 ml)',d:'Minimal physiological change. Crystalloid if needed; find and control the source; monitor.'},
+      {lv:'amber',score:R,l:'Class II — 15–30% loss (750–1500 ml)',d:'Uncomplicated haemorrhage. Crystalloid; blood may be needed. Control bleeding; reassess response.'},
+      {lv:'red',score:R,l:'Class III — 31–40% loss (1500–2000 ml)',d:'Complicated haemorrhage. Give blood; activate massive transfusion protocol (balanced ratio, TXA within 3 h). Haemorrhage control — theatre / IR.'},
+      {lv:'red',score:R,l:'Class IV — > 40% loss (> 2000 ml)',d:'Pre-terminal. Immediate blood + massive transfusion protocol, TXA, and immediate surgical haemorrhage control.'}][mx];
+   },
+   ref:'American College of Surgeons. ATLS — Advanced Trauma Life Support, 10th/11th ed.: signs and symptoms of haemorrhage by class. Base deficit and response to the first litre guide transfusion more reliably than vital signs alone.'},
+
+  {id:'iss',group:'Trauma',trauma:true,icon:'🚑',title:'Injury Severity Score (ISS)',
+   sub:'Anatomical severity in multiple trauma · from AIS',protos:['traumaprimary'],
+   intro:'For each body region, choose the <b>AIS</b> of the single worst injury there. ISS = sum of the squares of the three worst regions.',
+   fields:(function(){
+     var ais=[{l:'0 — No injury',p:0},{l:'1 — Minor',p:1},{l:'2 — Moderate',p:2},{l:'3 — Serious',p:3},{l:'4 — Severe',p:4},{l:'5 — Critical',p:5},{l:'6 — Unsurvivable',p:6}];
+     return [['head','Head & neck','Brain, cervical spine, skull'],['face','Face','Eyes, ears, nose, mouth, facial bones'],['chest','Chest','Thoracic organs, diaphragm, rib cage, thoracic spine'],
+       ['abdo','Abdomen & pelvic contents','Abdominal / pelvic organs, lumbar spine'],['ext','Extremities & pelvic girdle','Limbs, pelvic bony girdle'],['skin','External','Skin, burns, hypothermia']]
+       .map(function(r){return{t:'r',k:r[0],label:r[1]+' — '+r[2],opts:ais};});
+   })(),
+   scoreLabel:'ISS',
+   compute:function(s){
+     var v=['head','face','chest','abdo','ext','skin'].map(function(k){return s[k]==null?0:s[k];});
+     if(v.every(function(x){return x===0;}))return{lv:'',l:'Choose the worst AIS in each injured region',d:'Leave uninjured regions blank.',score:0};
+     if(v.indexOf(6)!==-1)return{lv:'red',score:75,l:'ISS 75 — maximal (an AIS 6 injury)',d:'Any AIS 6 injury sets the ISS to 75.'};
+     var top=v.slice().sort(function(a,b){return b-a;}).slice(0,3),iss=top[0]*top[0]+top[1]*top[1]+top[2]*top[2];
+     var d='Worst regions AIS '+top.join(', ')+' → '+top.map(function(x){return x+'²';}).join(' + ')+' = '+iss+'.';
+     if(iss>=25)return{lv:'red',score:iss,l:'Critical / profound (ISS ≥ 25)',d:d+' Major trauma — trauma team, ICU-level care.'};
+     if(iss>=16)return{lv:'red',score:iss,l:'Major trauma (ISS ≥ 16)',d:d+' Polytrauma definition — senior-led, consider HDU/ICU and tertiary transfer.'};
+     if(iss>=9)return{lv:'amber',score:iss,l:'Moderate (ISS 9 – 15)',d:d};
+     return{lv:'green',score:iss,l:'Minor (ISS 1 – 8)',d:d};
+   },
+   ref:'Baker SP et al. The Injury Severity Score. <i>J Trauma</i> 1974;14:187–96. AIS from the AAAM Abbreviated Injury Scale. ISS is usually completed after imaging/operation, when all injuries are known; it is an audit/triage-of-severity tool, not a resuscitation guide.'},
+
+  {id:'mess',group:'Trauma',trauma:true,icon:'🦴',title:'Mangled Extremity Severity Score (MESS)',
+   sub:'Limb salvage vs primary amputation',protos:['traumaprimary','limbischaemia'],
+   fields:[
+    {t:'r',k:'sk',label:'A. Skeletal / soft-tissue injury',opts:[
+      {l:'Low energy',h:'Stab, simple fracture, low-velocity gunshot',p:1},
+      {l:'Medium energy',h:'Open or multiple fractures, dislocation',p:2},
+      {l:'High energy',h:'Close-range shotgun, high-velocity gunshot, crush injury',p:3},
+      {l:'Very high energy',h:'As above + gross contamination, soft-tissue avulsion',p:4}]},
+    {t:'r',k:'isch',label:'B. Limb ischaemia',opts:[
+      {l:'None',h:'Normal pulses and perfusion',p:0},
+      {l:'Pulse reduced or absent, perfusion normal',p:1},
+      {l:'Pulseless, paraesthesia, reduced capillary refill',p:2},
+      {l:'Cool, paralysed, insensate, numb',p:3}]},
+    {t:'c',k:'long',p:0,label:'Ischaemia time > 6 hours',hint:'Doubles the ischaemia points'},
+    {t:'r',k:'shk',label:'C. Shock',opts:[
+      {l:'Systolic BP always > 90 mmHg',p:0},
+      {l:'Transient hypotension',p:1},
+      {l:'Persistent hypotension',p:2}]},
+    {t:'r',k:'age',label:'D. Age',opts:[{l:'< 30 years',p:0},{l:'30 – 50 years',p:1},{l:'> 50 years',p:2}]}
+   ],
+   compute:function(s,sum){
+     var ip=s.isch==null?0:CALCMAP.mess.fields[1].opts[s.isch].p, tot=sum+(s.long?ip:0);
+     if(s.sk==null)return{lv:'',score:tot,l:'Choose the skeletal / soft-tissue injury',d:''};
+     if(tot>=7)return{lv:'red',score:tot,l:'MESS ≥ 7 — amputation likely',d:'High predictive value for amputation in the original series. Do NOT decide on the score alone: senior surgical, orthopaedic and vascular decision; document and photograph the limb.'};
+     return{lv:'green',score:tot,l:'MESS < 7 — limb salvage likely',d:'Attempt salvage: haemorrhage control, revascularisation (shunt if needed) within 6 h, fasciotomy, debridement, skeletal stabilisation.'};
+   },
+   ref:'Johansen K et al. Objective criteria accurately predict amputation following lower extremity trauma. <i>J Trauma</i> 1990;30:568–73. Lower sensitivity in later series (e.g. LEAP study, Bosse MJ et al. <i>J Bone Joint Surg Am</i> 2001) — a guide, not a rule.'},
+
+  {id:'rutherford',group:'Trauma',trauma:true,icon:'🧊',title:'Rutherford Acute Limb Ischaemia',
+   sub:'ALI classes I · IIa · IIb · III · urgency of revascularisation',protos:['limbischaemia','traumaprimary'],
+   intro:'For a <b>sudden</b> (&lt; 14 days) threat to limb perfusion — embolus, thrombosis or vascular trauma. For chronic disease use Fontaine.',
+   fields:[
+    {t:'r',k:'sens',label:'Sensory loss',opts:[{l:'None',p:0},{l:'Minimal — toes only',p:0},{l:'More than toes, with rest pain',p:0},{l:'Profound — anaesthetic limb',p:0}]},
+    {t:'r',k:'mot',label:'Muscle weakness',opts:[{l:'None',p:0},{l:'Mild to moderate',p:0},{l:'Profound paralysis / rigor',p:0}]},
+    {t:'r',k:'art',label:'Arterial Doppler signal',opts:[{l:'Audible',p:0},{l:'Inaudible',p:0}]},
+    {t:'r',k:'ven',label:'Venous Doppler signal',opts:[{l:'Audible',p:0},{l:'Inaudible',p:0}]}
+   ],
+   scoreLabel:'Class',
+   compute:function(s){
+     if(s.sens==null&&s.mot==null&&s.art==null&&s.ven==null)return{lv:'',l:'Select the clinical findings',d:'',score:'—'};
+     if(s.sens===3||s.mot===2||s.ven===1)return{lv:'red',score:'III',l:'Class III — irreversible',d:'Major tissue loss or permanent nerve damage inevitable. Do NOT attempt revascularisation (reperfusion risk) — senior decision on primary amputation.'};
+     if(s.sens===2||s.mot===1)return{lv:'red',score:'IIb',l:'Class IIb — immediately threatened',d:'Salvageable only with IMMEDIATE revascularisation. Heparin bolus; emergency theatre (embolectomy / bypass / shunt in trauma) — do not delay for investigations; fasciotomy.'};
+     if(s.sens===1||s.art===1)return{lv:'amber',score:'IIa',l:'Class IIa — marginally threatened',d:'Salvageable if promptly treated. Heparin; urgent imaging (CTA / duplex) and revascularisation within hours; vascular referral.'};
+     return{lv:'green',score:'I',l:'Class I — viable',d:'Not immediately threatened. Heparin; urgent work-up and vascular referral; re-examine frequently for progression.'};
+   },
+   ref:'Rutherford RB et al. Recommended standards for reports dealing with lower extremity ischemia: revised version. <i>J Vasc Surg</i> 1997;26:517–38. Björck M et al. ESVS 2020 Guidelines on acute limb ischaemia. <i>Eur J Vasc Endovasc Surg</i> 2020;59:173–218.'},
+
+  {id:'fontaine',group:'Trauma',trauma:true,icon:'🦵',title:'Fontaine Classification',
+   sub:'Chronic limb ischaemia (PAD) · stages I – IV',protos:['limbischaemia','footemerg'],
+   intro:'For <b>chronic</b> peripheral arterial disease. For a sudden cold, painful limb use the Rutherford acute limb ischaemia classes in the Acute Limb Ischaemia protocol.',
+   fields:[
+    {t:'r',k:'st',label:'Stage',opts:[
+      {l:'Stage I — Asymptomatic',h:'PAD on examination / ABPI, no symptoms',p:1},
+      {l:'Stage IIa — Mild claudication',h:'Pain-free walking distance > 200 m',p:2},
+      {l:'Stage IIb — Moderate to severe claudication',h:'Pain-free walking distance < 200 m',p:3},
+      {l:'Stage III — Ischaemic rest pain',h:'Typically forefoot, at night, relieved by hanging the leg down',p:4},
+      {l:'Stage IV — Ulceration or gangrene',h:'Tissue loss',p:5}]}
+   ],
+   scoreLabel:'Stage',
+   compute:function(s){
+     if(s.st==null)return{lv:'',l:'Choose a stage',d:'',score:'—'};
+     var R=['I','IIa','IIb','III','IV'][s.st];
+     if(s.st===0)return{lv:'green',score:R,l:'Asymptomatic PAD',d:'Risk-factor control: stop smoking, antiplatelet, high-intensity statin, BP and diabetes control. Check ABPI.'};
+     if(s.st===1)return{lv:'green',score:R,l:'Mild intermittent claudication',d:'Best medical therapy + supervised exercise. Revascularisation not usually needed.'};
+     if(s.st===2)return{lv:'amber',score:R,l:'Lifestyle-limiting claudication',d:'Best medical therapy + exercise; ABPI and duplex; refer to vascular surgery if lifestyle-limiting despite this.'};
+     return{lv:'red',score:R,l:'Chronic limb-threatening ischaemia (CLTI)',d:'Urgent vascular referral: ABPI/toe pressures, duplex/angiography, revascularisation assessment. '+(s.st===4?'Treat infection, offload and debride; diabetic foot pathway if diabetic.':'Analgesia; protect the foot.')};
+   },
+   ref:'Fontaine R et al. 1954. Norgren L et al. TASC II. <i>J Vasc Surg</i> 2007;45:S5–67. Conte MS et al. Global Vascular Guidelines on CLTI. <i>J Vasc Surg</i> 2019;69:3S–125S.'},
+
+  {id:'gcs',group:'Trauma',trauma:true,icon:'🧠',title:'Glasgow Coma Scale',
    sub:'Eye · Verbal · Motor',protos:['traumaprimary'],
    fields:[
     {t:'r',k:'e',label:'Eye opening (E)',opts:[{l:'Spontaneous',p:4},{l:'To sound',p:3},{l:'To pressure',p:2},{l:'None',p:1}]},
@@ -7627,6 +7756,7 @@
       }
     });
     closeG();
+    if(c.extra)h+=c.extra;
     h+='<div class="cactions"><button class="cbtn" data-act="reset">↺ Reset</button><button class="cbtn" data-act="copy">⧉ Copy result</button><a class="cbtn wa" data-act="wa" target="_blank" rel="noopener">Share on WhatsApp</a></div>';
     h+='<div class="cdisclaim">Scores support — never replace — clinical judgement. Do not enter or share patient identifiers.</div>';
     h+='<p class="cref"><b>Reference:</b> '+c.ref+'</p>';
@@ -7723,6 +7853,14 @@
       html+='</div>';
     });
     panel.innerHTML=html;
+    var tm=document.querySelector('#tab-trauma .menu');
+    if(tm){
+      var th='<div class="menu-label" style="margin-top:18px">Trauma scores</div>';
+      CALCS.filter(function(c){return c.trauma;}).forEach(function(c){
+        th+='<div class="proto-card" data-go="calc-'+c.id+'"><div class="proto-ic">'+c.icon+'</div><div class="proto-meta"><h2>'+esc(c.title)+' <span class="ptag">Score</span></h2><span>'+esc(c.sub)+'</span></div><div class="proto-arrow">›</div></div>';
+      });
+      tm.insertAdjacentHTML('beforeend',th);
+    }
     var anchor=document.getElementById('calc-anchor');
     CALCS.forEach(function(c){anchor.parentNode.insertBefore(buildCalcView(c),anchor);});
 
@@ -7737,7 +7875,7 @@
       after.parentNode.insertBefore(d,after.nextSibling);
     });
     document.getElementById('nCalcs').textContent=CALCS.length;
-    document.getElementById('nProtos').textContent=document.querySelectorAll('.tab-panel:not(#tab-scores) .proto-card').length;
+    document.getElementById('nProtos').textContent=document.querySelectorAll('.tab-panel:not(#tab-scores) .proto-card:not([data-go^="calc-"])').length;
   })();
 
   // ── Access code ──
