@@ -473,7 +473,7 @@ function showPreview(){
     ${s.photos.length?`<div class="rpt-side"><h4>Endoscopic images</h4>${s.photos.map((p,i)=>`<div class="photo-cell"><img src="${p.data}"><div style="font-size:11.5px;padding:5px 8px;text-align:center">${esc(p.caption||('Image '+(i+1)))}</div></div>`).join('')}</div>`:''}
     </div>
     ${pvSign}
-    <div class="rpt-foot"><span>${esc(s.pt.name||'')}${s.pt.name?' \u2022 ':''}${fmtDate(s.pt.date)}</span><span>Preview: the PDF lays this out on A4 pages</span></div>
+
   </div>`;
   document.getElementById('previewWrap').style.display='block';
   document.getElementById('formWrap').style.display='none';
@@ -518,11 +518,10 @@ function buildPDFAt(s, isC, lvl){
     y = 42;
   }
   function footer(pg, total){
-    doc.setDrawColor(205,214,222); doc.setLineWidth(0.25);
-    doc.line(ML, 283, W-MM.MR, 283);
-    doc.setFontSize(8); doc.setTextColor(...C.grey); doc.setFont('helvetica','normal');
-    doc.text((s.pt.name||'')+(s.pt.name?'  \u2022  ':'')+fmtDate(s.pt.date), ML, 288);
-    doc.text('Page '+pg+' of '+total, W-MM.MR, 288, {align:'right'});
+    // no footer line any more: the signature sits at the foot of the page. Page numbers only on multi-page reports.
+    if(total < 2) return;
+    doc.setFontSize(7.5); doc.setTextColor(...C.grey); doc.setFont('helvetica','normal');
+    doc.text((s.pt.name?s.pt.name+'  \u2022  ':'')+'Page '+pg+' of '+total, W-MM.MR, 289, {align:'right'});
   }
   function needSpace(h){ if(y+h > 278){ doc.addPage(); header(); X = ML; TW = CW; } }
   function section(t, keep){
@@ -701,8 +700,8 @@ function buildPDFAt(s, isC, lvl){
 
   // Signature: bottom-left corner of the last page, with the name and credentials, then the role, under the line.
   // The text must end clear of it; if it doesn't, the fit-to-page step lays the report out a little tighter.
-  const SIG_LINE = 262, SIG_W = 82;
-  if(y > SIG_LINE - 12){ doc.addPage(); header(); }
+  const SIG_LINE = 279, SIG_W = 82;      // at the very foot of the page; name and role below it, near the edge
+  if(y > SIG_LINE - 14){ doc.addPage(); header(); }
   doc.setDrawColor(...C.dark); doc.setLineWidth(0.4);
   doc.line(ML, SIG_LINE, ML+SIG_W, SIG_LINE);
   { let sy = SIG_LINE + 5;
