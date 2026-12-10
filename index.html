@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0d3b66">
 <title>Firm C Surgical Protocols — Cornwall Regional Hospital</title>
+<meta name="description" content="Firm C General Surgery management protocols and bedside scoring tools (Caprini, ASA, Wells, Alvarado, Blatchford and more) — Cornwall Regional Hospital.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Firm C Surgical Protocols">
+<meta property="og:title" content="Firm C Surgical Protocols &amp; Scores">
+<meta property="og:description" content="Management protocols and bedside scoring tools for Firm C General Surgery, Cornwall Regional Hospital.">
+<meta property="og:url" content="https://chapmore-svg.github.io/firmcprotocols/">
+<meta property="og:image" content="https://chapmore-svg.github.io/firmcprotocols/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Firm C">
 <style>
   :root{
     --navy:#0d3b66;--navy-dark:#082848;--sky:#5b9bd5;--sky-light:#eaf2fb;
@@ -218,6 +233,182 @@
   #lock .err{color:#ffd2cd;font-size:13px;margin-top:14px;min-height:18px;font-weight:600;}
   #lock .lfoot{position:absolute;bottom:22px;left:0;right:0;color:#86a3c4;font-size:10.5px;padding:0 30px;}
 
+  /* ════════════════════════════════════════════════════════════
+     v2 VISUAL REFRESH (Dec 2026) — overrides the original styles
+     ════════════════════════════════════════════════════════════ */
+  :root{
+    --navy:#0b3a63;--navy-dark:#061f38;--sky:#3f8fd8;--sky-light:#eaf3fc;--teal:#0f8b8d;
+    --paper:#f2f5f9;--line:#dce5ef;--gold:#d9a441;
+    --shadow:0 1px 2px rgba(6,31,56,.06),0 4px 14px rgba(6,31,56,.06);
+    --shadow-lg:0 2px 6px rgba(6,31,56,.08),0 12px 28px rgba(6,31,56,.10);
+    --radius:16px;
+  }
+  body{background:var(--paper);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;}
+
+  /* Masthead */
+  .masthead{
+    background:
+      radial-gradient(120% 140% at 0% 0%,rgba(63,143,216,.35) 0%,rgba(63,143,216,0) 55%),
+      linear-gradient(135deg,#0b3a63 0%,#082c4d 55%,#061f38 100%);
+    padding:12px 16px;min-height:66px;
+    box-shadow:0 6px 20px rgba(6,31,56,.25);
+  }
+  .crest{
+    width:42px;height:42px;border-radius:12px;font-size:19px;color:#fff;
+    background:linear-gradient(145deg,#4c9be3 0%,#1f6fb8 100%);
+    border:1.5px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.25);
+    font-family:Georgia,"Times New Roman",serif;
+  }
+  .mast-txt .l1{font-size:14px;letter-spacing:-.1px;}
+  .mast-txt .l2{font-size:11px;color:#a9c8ea;letter-spacing:.3px;}
+  .back-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:999px;
+    padding:8px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+  .back-btn:active{background:rgba(255,255,255,.22);}
+
+  /* Home hero */
+  .home-hero{padding:22px 18px 6px;}
+  .home-hero .eyebrow{color:var(--teal);letter-spacing:2.2px;}
+  .home-hero h1{font-size:26px;letter-spacing:-.7px;}
+  .stats{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--muted);box-shadow:var(--shadow);}
+  .stat b{color:var(--navy);font-weight:800;}
+
+  /* Search */
+  .searchwrap{max-width:680px;margin:14px auto 4px;padding:0 14px;}
+  .search{position:relative;}
+  .search input{width:100%;padding:14px 44px 14px 44px;border-radius:14px;border:1px solid var(--line);
+    background:#fff;font-size:16px;color:var(--ink);box-shadow:var(--shadow);outline:none;-webkit-appearance:none;}
+  .search input:focus{border-color:var(--sky);box-shadow:0 0 0 4px rgba(63,143,216,.15);}
+  .search .sic{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);}
+  .search .sclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:var(--sky-light);
+    color:var(--navy);width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:none;}
+  .search.has .sclear{display:block;}
+  .noresults{display:none;text-align:center;color:var(--muted);font-size:14px;padding:26px 20px;}
+  #home.searching .noresults.show{display:block;}
+
+  .prepared{border-radius:14px;}
+  .gov{margin-top:0 !important;}
+  .gov summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;}
+  .gov summary::-webkit-details-marker{display:none;}
+  .gov summary::after{content:"›";margin-left:auto;font-size:18px;transform:rotate(90deg);transition:transform .2s;color:var(--amber);}
+  .gov[open] summary{margin-bottom:6px;}
+  .gov[open] summary::after{transform:rotate(-90deg);}
+
+  /* Tabs → segmented pills */
+  .tab-bar{background:rgba(242,245,249,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);padding:10px 12px;gap:6px;top:var(--mh,66px);margin-top:10px;}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;margin:0;
+    font-size:13px;color:var(--muted);box-shadow:var(--shadow);}
+  .tab.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .tab.calc-tab{color:var(--teal);border-color:#bfe3e3;}
+  .tab.calc-tab.active{background:var(--teal);border-color:var(--teal);color:#fff;}
+  #home.searching .tab-bar{display:none;}
+  #home.searching .tab-panel{display:block;}
+  #home.searching .proto-card.nomatch,#home.searching .menu.nomatch{display:none;}
+
+  /* Protocol cards */
+  .proto-card{border-radius:var(--radius);padding:14px 14px;gap:13px;box-shadow:var(--shadow);border-color:#e1e8f1;position:relative;overflow:hidden;}
+  .proto-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,var(--sky));opacity:.85;}
+  .proto-ic{width:48px;height:48px;border-radius:13px;background:var(--accent-bg,var(--sky-light));font-size:24px;}
+  .proto-meta h2{font-size:15.5px;}
+  .proto-arrow{width:30px;height:30px;border-radius:50%;background:var(--sky-light);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--navy);}
+  #tab-pathologies{--accent:#c0473f;--accent-bg:#fdeeec;}
+  #tab-periop{--accent:#3f8fd8;--accent-bg:#e7f1fc;}
+  #tab-ward{--accent:#7a5cc7;--accent-bg:#f0ebfb;}
+  #tab-trauma{--accent:#d9822b;--accent-bg:#fdf0e2;}
+  #tab-scores{--accent:#0f8b8d;--accent-bg:#e2f4f3;}
+  .ptag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--accent);
+    background:var(--accent-bg);padding:1px 7px;border-radius:8px;margin-left:6px;vertical-align:2px;}
+  .menu-label{display:flex;align-items:center;gap:8px;}
+  .menu-label::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  /* Protocol pages */
+  .pbar{padding:22px 18px 12px;}
+  .pbar .kicker{color:var(--teal);}
+  .pbar h1{font-size:23px;letter-spacing:-.5px;}
+  .chip{border-radius:999px;}
+  .section{border-radius:14px;}
+  .section.open .sec-body{max-height:none;}
+  .sec-num{border-radius:9px;background:linear-gradient(145deg,#1d5d96,#0b3a63);}
+  .alert{border-radius:12px;}
+  .tbl{border-radius:10px;overflow:hidden;}
+  .tbl-wrap,.sec-inner{overflow-x:auto;}
+
+  /* "Calculators for this protocol" strip */
+  .calclinks{max-width:680px;margin:0 auto 12px;padding:0 14px;}
+  .calclinks .inner{background:linear-gradient(135deg,#e2f4f3,#eaf3fc);border:1px solid #c6e6e4;border-radius:14px;padding:10px 12px;
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .calclinks .lab{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--teal);margin-right:2px;}
+  .calclinks a{font-size:12.5px;font-weight:700;color:#fff;background:var(--teal);padding:6px 11px;border-radius:999px;text-decoration:none;}
+
+  /* ── Calculators ── */
+  .cgroup{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;}
+  .cgroup .ghead{padding:12px 16px 8px;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);
+    display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .cgroup .ghead small{font-weight:600;letter-spacing:0;text-transform:none;font-size:11.5px;color:var(--muted);}
+  .opt{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-top:1px solid #eef2f7;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .12s;}
+  .opt:active{background:var(--sky-light);}
+  .opt input{position:absolute;opacity:0;pointer-events:none;}
+  .opt .box{flex:0 0 auto;width:24px;height:24px;border-radius:7px;border:2px solid #b9c7d6;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .12s;background:#fff;}
+  .opt.radio .box{border-radius:50%;}
+  .opt .box svg{width:14px;height:14px;opacity:0;color:#fff;}
+  .opt.on{background:#f1faf9;}
+  .opt.on .box{background:var(--teal);border-color:var(--teal);}
+  .opt.on .box svg{opacity:1;}
+  .opt .otxt{flex:1;min-width:0;font-size:14.5px;line-height:1.35;color:var(--ink);}
+  .opt .otxt small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .opt .pts{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--navy);background:var(--sky-light);border-radius:8px;padding:3px 8px;margin-top:1px;}
+  .opt.on .pts{background:var(--teal);color:#fff;}
+  .numrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid #eef2f7;}
+  .numrow label{flex:1;font-size:14.5px;}
+  .numrow label small{display:block;font-size:12px;color:var(--muted);}
+  .numrow input{width:110px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;text-align:right;outline:none;-webkit-appearance:none;}
+  .numrow input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,139,141,.15);}
+  .numrow .unit{flex:0 0 52px;font-size:12.5px;color:var(--muted);}
+  .numrow .pts{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--navy);background:var(--sky-light);border-radius:8px;padding:3px 8px;min-width:34px;text-align:center;}
+
+  .cintro{font-size:13.5px;color:var(--muted);margin:0 2px 12px;}
+  .cref{font-size:11.5px;color:var(--muted);margin:14px 4px 4px;line-height:1.5;}
+  .cref b{color:var(--navy);}
+  .cactions{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap;}
+  .cbtn{flex:1;min-width:120px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:13.5px;
+    padding:11px 12px;border-radius:12px;cursor:pointer;box-shadow:var(--shadow);text-align:center;text-decoration:none;}
+  .cbtn.wa{background:#1fa855;border-color:#1fa855;color:#fff;}
+  .cbtn:active{transform:scale(.98);}
+
+  /* Sticky result bar */
+  .result{position:sticky;top:var(--mh,66px);z-index:90;margin:0 -14px 14px;padding:10px 14px;
+    background:rgba(242,245,249,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+  .result .rcard{display:flex;align-items:center;gap:14px;border-radius:16px;padding:12px 14px;color:#fff;
+    background:linear-gradient(135deg,#5b6b7b,#46525e);box-shadow:var(--shadow-lg);transition:background .25s;}
+  .result.green .rcard{background:linear-gradient(135deg,#1f8a5b,#166a45);}
+  .result.amber .rcard{background:linear-gradient(135deg,#d08a19,#a86a0b);}
+  .result.red .rcard{background:linear-gradient(135deg,#c2453c,#93281f);}
+  .result.blue .rcard{background:linear-gradient(135deg,#2f7fc6,#0b3a63);}
+  .result .rscore{flex:0 0 auto;min-width:64px;height:64px;border-radius:14px;background:rgba(255,255,255,.18);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 8px;}
+  .result .rscore b{font-size:26px;line-height:1;font-weight:800;letter-spacing:-.5px;}
+  .result .rscore span{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;opacity:.85;margin-top:3px;}
+  .result .rtxt{flex:1;min-width:0;}
+  .result .rtxt .rl{font-size:15px;font-weight:800;line-height:1.25;}
+  .result .rtxt .rd{font-size:12.5px;opacity:.95;margin-top:3px;line-height:1.4;}
+  .cadvice{display:none;}
+  .cadvice.show{display:block;}
+
+  .cdisclaim{font-size:11.5px;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;}
+
+  /* Lock screen polish */
+  #lock{background:
+      radial-gradient(90% 60% at 50% 0%,rgba(63,143,216,.35) 0%,rgba(63,143,216,0) 60%),
+      linear-gradient(160deg,#0b3a63 0%,#061f38 100%);}
+  #lock .lcrest{background:linear-gradient(145deg,#4c9be3 0%,#1f6fb8 100%);color:#fff;font-family:Georgia,serif;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);}
+  #lock button{background:#fff;color:var(--navy);}
+  #lock .remember{color:#a9c8ea;font-size:12.5px;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;}
+  #lock .remember input{width:auto;}
+
+  footer .ver{font-size:10.5px;margin-top:6px;color:var(--muted);}
+
 </style>
 </head>
 <body>
@@ -250,17 +441,23 @@
   <div class="home-hero">
     <div class="eyebrow">Clinical Reference</div>
     <h1>Surgical Management Protocols</h1>
-    <p>Select a category below, then tap a protocol to open it.</p>
+    <p>Search, or pick a category and tap a protocol or score to open it.</p>
+    <div class="stats"><span class="stat"><b id="nProtos">26</b> protocols</span><span class="stat"><b id="nCalcs">16</b> scores &amp; calculators</span></div>
   </div>
+  <div class="searchwrap"><div class="search">
+    <svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search protocols &amp; scores…" autocomplete="off" enterkeyhint="search">
+    <button class="sclear" aria-label="Clear search">×</button>
+  </div></div>
   <div class="prepared">
     <b>Prepared by Dr. C. Longmore</b>, MBBS, DM, FACS · Consultant General Surgeon.<br>
     Firm C protocols are a guide and do not replace clinical judgement. All decisions to be reviewed by senior staff.
   </div>
-  <div class="prepared" style="background:var(--amber-bg);border-color:#f0dcb8;margin-top:0;">
-    <b>📅 Document Governance</b><br>
+  <details class="prepared gov" style="background:var(--amber-bg);border-color:#f0dcb8;margin-top:0;">
+    <summary><b>📅 Document Governance</b> · last updated June 2026</summary>
     <b>Last updated:</b> June 2026 &nbsp;|&nbsp; <b>Owner:</b> Dr. C. Longmore, Consultant General Surgeon, Firm C<br>
     These protocols are evidence-based and are routinely updated against current guidelines. Protocols are adapted and synthesised from the cited evidence sources for local Firm C use. <b>Where local resources fall short of the ideal, these protocols state the ideal standard of care for education, name the local constraint honestly, and give the effective workaround used at CRH.</b> References are cited in each module. Any clinician identifying an outdated recommendation should notify the protocol owner.
-  </div>
+  </details>
 
   <!-- Tab bar -->
   <div class="tab-bar">
@@ -268,6 +465,7 @@
     <button class="tab" data-tab="tab-periop">Peri-op</button>
     <button class="tab" data-tab="tab-ward">Ward Topics</button>
     <button class="tab" data-tab="tab-trauma">Trauma</button>
+    <button class="tab calc-tab" data-tab="tab-scores">🧮 Scores</button>
   </div>
 
   <!-- Tab: Common Surgical Pathologies -->
@@ -428,8 +626,13 @@
     </div>
   </div>
 
+  <!-- Tab: Scores & Calculators (cards are generated from CALCS in the script) -->
+  <div class="tab-panel" id="tab-scores"></div>
+  <div class="noresults" id="noresults">No protocol or score matches that search.</div>
+
   <footer>
     <div class="copyright">Prepared by Dr. C. Longmore, MBBS, DM, FACS. © 2026.</div>
+    <div class="ver">Version 2.0 · December 2026 · scoring tools added</div>
     </footer>
 </div>
 
@@ -7010,19 +7213,546 @@
   </main>
 </div>
 
+<!-- ══ CALCULATOR VIEWS are inserted here by the script ══ -->
+<div id="calc-anchor" hidden></div>
+
 <button class="backtop" id="backtop" aria-label="Back to top">↑</button>
 
 <script>
+
+  // ════════════════════════════════════════════════════════════
+  //  SCORING SYSTEMS / CALCULATORS
+  //  Each calculator: fields + compute(). Field types:
+  //   {t:'h', label}                         group heading
+  //   {t:'c', k, label, hint, p}             checkbox worth p points
+  //   {t:'r', k, label, opts:[{l,h,p}]}       single choice (radio)
+  //   {t:'n', k, label, unit, hint, ph}       numeric input
+  // ════════════════════════════════════════════════════════════
+  var CALCS=[
+
+  /* ── PERI-OPERATIVE ── */
+  {id:'caprini',group:'Peri-operative',icon:'🩹',title:'Caprini VTE Risk Score',
+   sub:'Post-op VTE risk · guides thromboprophylaxis',protos:['prechecklist','postchecklist','dvt'],
+   intro:'Tick every factor that applies. Age and type of surgery are single choices.',
+   fields:[
+    {t:'r',k:'age',label:'Age',opts:[{l:'≤ 40 years',p:0},{l:'41 – 60 years',p:1},{l:'61 – 74 years',p:2},{l:'≥ 75 years',p:3}]},
+    {t:'r',k:'surg',label:'Type of surgery',opts:[{l:'None / medical patient',p:0},{l:'Minor surgery',p:1},{l:'Major open surgery (> 45 min)',p:2},{l:'Laparoscopic surgery (> 45 min)',p:2},{l:'Arthroscopic surgery',p:2},{l:'Elective major lower-limb arthroplasty',p:5}]},
+    {t:'h',label:'1 point each'},
+    {t:'c',k:'a1',p:1,label:'Major surgery in the last month'},
+    {t:'c',k:'a2',p:1,label:'Varicose veins'},
+    {t:'c',k:'a3',p:1,label:'Inflammatory bowel disease (history)'},
+    {t:'c',k:'a4',p:1,label:'Swollen legs (current)'},
+    {t:'c',k:'a5',p:1,label:'Obesity (BMI > 25)'},
+    {t:'c',k:'a6',p:1,label:'Acute myocardial infarction'},
+    {t:'c',k:'a7',p:1,label:'Congestive heart failure (< 1 month)'},
+    {t:'c',k:'a8',p:1,label:'Sepsis (< 1 month)'},
+    {t:'c',k:'a9',p:1,label:'Serious lung disease incl. pneumonia (< 1 month)'},
+    {t:'c',k:'a10',p:1,label:'Abnormal pulmonary function / COPD'},
+    {t:'c',k:'a11',p:1,label:'Medical patient currently at bed rest'},
+    {t:'c',k:'a12',p:1,label:'Oral contraceptive or HRT'},
+    {t:'c',k:'a13',p:1,label:'Pregnant or post-partum (< 1 month)'},
+    {t:'c',k:'a14',p:1,label:'Obstetric history',hint:'Unexplained stillbirth, ≥ 3 spontaneous abortions, or premature birth with toxaemia / growth-restricted infant'},
+    {t:'h',label:'2 points each'},
+    {t:'c',k:'b1',p:2,label:'Malignancy (present or previous)'},
+    {t:'c',k:'b2',p:2,label:'Confined to bed > 72 hours'},
+    {t:'c',k:'b3',p:2,label:'Immobilising plaster cast (< 1 month)'},
+    {t:'c',k:'b4',p:2,label:'Central venous access'},
+    {t:'h',label:'3 points each'},
+    {t:'c',k:'c1',p:3,label:'Personal history of VTE'},
+    {t:'c',k:'c2',p:3,label:'Family history of VTE'},
+    {t:'c',k:'c3',p:3,label:'Factor V Leiden'},
+    {t:'c',k:'c4',p:3,label:'Prothrombin 20210A mutation'},
+    {t:'c',k:'c5',p:3,label:'Lupus anticoagulant'},
+    {t:'c',k:'c6',p:3,label:'Anticardiolipin antibodies'},
+    {t:'c',k:'c7',p:3,label:'Raised serum homocysteine'},
+    {t:'c',k:'c8',p:3,label:'Heparin-induced thrombocytopenia (HIT)'},
+    {t:'c',k:'c9',p:3,label:'Other congenital or acquired thrombophilia'},
+    {t:'h',label:'5 points each'},
+    {t:'c',k:'d1',p:5,label:'Stroke (< 1 month)'},
+    {t:'c',k:'d2',p:5,label:'Hip, pelvis or leg fracture (< 1 month)'},
+    {t:'c',k:'d3',p:5,label:'Multiple trauma (< 1 month)'},
+    {t:'c',k:'d4',p:5,label:'Acute spinal cord injury with paralysis (< 1 month)'}
+   ],
+   compute:function(s,sum){
+     if(sum===0)return{lv:'green',l:'Very low risk (< 0.5%)',d:'Early and frequent ambulation. No specific pharmacological prophylaxis.'};
+     if(sum<=2)return{lv:'green',l:'Low risk (~1.5%)',d:'Mechanical prophylaxis — IPC where available, otherwise TED stockings — plus early ambulation.'};
+     if(sum<=4)return{lv:'amber',l:'Moderate risk (~3%)',d:'LMWH or low-dose UFH. If bleeding risk is high, use mechanical prophylaxis until pharmacological prophylaxis is safe.'};
+     return{lv:'red',l:'High risk (~6%)',d:'LMWH or low-dose UFH PLUS mechanical prophylaxis. After abdominal/pelvic cancer surgery, extend LMWH to 4 weeks.'};
+   },
+   ref:'Caprini JA. <i>Dis Mon</i> 2005;51:70–78. Risk bands and prophylaxis per Gould MK et al., ACCP 9th ed. <i>Chest</i> 2012;141(2 Suppl):e227S–e277S (general &amp; abdominal-pelvic surgery). Firm C default post-op: LMWH + TED stockings once haemostasis is confirmed.'},
+
+  {id:'asa',group:'Peri-operative',icon:'🩺',title:'ASA Physical Status',
+   sub:'ASA I – VI · emergency (E) modifier',protos:['prechecklist','cholecystitis','ppu'],
+   intro:'Choose the class that best describes the patient. Examples are from the ASA 2020 update (adults).',
+   fields:[
+    {t:'r',k:'asa',label:'Classification',opts:[
+      {l:'ASA I — Normal healthy patient',h:'Healthy, non-smoker, no or minimal alcohol use',p:1},
+      {l:'ASA II — Mild systemic disease',h:'No substantive functional limitation. E.g. current smoker, social drinker, pregnancy, obesity (BMI 30–40), well-controlled DM / HTN, mild lung disease',p:2},
+      {l:'ASA III — Severe systemic disease',h:'Substantive functional limitation. E.g. poorly controlled DM / HTN, COPD, BMI ≥ 40, active hepatitis, alcohol dependence, pacemaker, moderately reduced EF, ESRD on regular dialysis, MI / CVA / TIA / stents > 3 months ago',p:3},
+      {l:'ASA IV — Severe systemic disease, constant threat to life',h:'E.g. MI / CVA / TIA / stents < 3 months, ongoing cardiac ischaemia or severe valve dysfunction, severely reduced EF, shock, sepsis, DIC, AKI or ESRD not on regular dialysis',p:4},
+      {l:'ASA V — Moribund; not expected to survive without the operation',h:'E.g. ruptured AAA, massive trauma, intracranial bleed with mass effect, ischaemic bowel with significant cardiac pathology or multi-organ dysfunction',p:5},
+      {l:'ASA VI — Brain-dead organ donor',p:6}
+    ]},
+    {t:'h',label:'Modifier'},
+    {t:'c',k:'e',p:0,label:'Emergency (E)',hint:'Delay in treatment would significantly increase the threat to life or body part'}
+   ],
+   scoreLabel:'Class',
+   compute:function(s){
+     var v=s.asa==null?null:s.asa+1;if(v==null)return{lv:'',l:'Select a class',d:'',score:'—'};
+     var rn=['','I','II','III','IV','V','VI'][v]+(s.e?'-E':'');
+     var txt=['','Normal healthy patient','Mild systemic disease','Severe systemic disease','Severe systemic disease — constant threat to life','Moribund — not expected to survive without surgery','Brain-dead organ donor'][v];
+     var lv=v<=2?'green':v===3?'amber':'red';
+     var d=v>=3?'Higher peri-operative risk — optimise, involve anaesthesia early, and document the risk discussion in the consent.':'Standard peri-operative pathway.';
+     if(s.e)d+=' Emergency status independently increases risk.';
+     return{lv:lv,l:'ASA '+rn+' — '+txt,d:d,score:rn};
+   },
+   ref:'American Society of Anesthesiologists. ASA Physical Status Classification System (amended Dec 2020). ASA class is a description of fitness, not a calculated risk; TG18 uses ASA-PS ≤ 2 as a threshold for early cholecystectomy.'},
+
+  {id:'rcri',group:'Peri-operative',icon:'❤️',title:'Revised Cardiac Risk Index (Lee)',
+   sub:'Major cardiac events after non-cardiac surgery',protos:['prechecklist','hypertension'],
+   intro:'1 point for each factor present.',
+   fields:[
+    {t:'c',k:'a',p:1,label:'High-risk surgery',hint:'Intraperitoneal, intrathoracic, or suprainguinal vascular'},
+    {t:'c',k:'b',p:1,label:'Ischaemic heart disease',hint:'MI, positive stress test, angina, nitrate use, or pathological Q waves'},
+    {t:'c',k:'c',p:1,label:'Congestive heart failure',hint:'History, pulmonary oedema, PND, S3, bilateral crackles, or CXR vascular redistribution'},
+    {t:'c',k:'d',p:1,label:'Cerebrovascular disease',hint:'Prior stroke or TIA'},
+    {t:'c',k:'e',p:1,label:'Diabetes treated with insulin'},
+    {t:'c',k:'f',p:1,label:'Pre-op creatinine > 177 µmol/L (> 2.0 mg/dL)'}
+   ],
+   compute:function(s,sum){
+     var r=['3.9%','6.0%','10.1%','15.0%'][Math.min(sum,3)];
+     var lv=sum===0?'green':sum===1?'amber':'red';
+     var d='30-day risk of death, MI or cardiac arrest ≈ '+r+' (CCS 2017 recalibration).';
+     if(sum>=1)d+=' Consider pre-op ECG and medical / anaesthetic review; post-op troponin surveillance where available.';
+     return{lv:lv,l:(sum>=3?'≥ 3':sum)+' risk factor'+(sum===1?'':'s')+' — '+(sum===0?'low':sum===1?'intermediate':'elevated')+' risk',d:d};
+   },
+   ref:'Lee TH et al. <i>Circulation</i> 1999;100:1043–9. Risk estimates: Duceppe E et al. Canadian Cardiovascular Society guideline. <i>Can J Cardiol</i> 2017;33:17–32 (original Lee rates: 0.4%, 0.9%, 6.6%, 11%).'},
+
+  {id:'nrs',group:'Peri-operative',icon:'🍽️',title:'NRS-2002 Nutritional Risk',
+   sub:'ESPEN screen for surgical in-patients',protos:['nutrition','prechecklist'],
+   intro:'Pick the worst applicable description in each section.',
+   fields:[
+    {t:'r',k:'nut',label:'Impaired nutritional status',opts:[
+      {l:'Absent',h:'Normal nutritional status',p:0},
+      {l:'Mild',h:'Weight loss > 5% in 3 months, OR intake 50–75% of normal in the past week',p:1},
+      {l:'Moderate',h:'Weight loss > 5% in 2 months, OR BMI 18.5–20.5 + impaired general condition, OR intake 25–60% of normal in the past week',p:2},
+      {l:'Severe',h:'Weight loss > 5% in 1 month (> 15% in 3 months), OR BMI < 18.5 + impaired general condition, OR intake 0–25% of normal in the past week',p:3}]},
+    {t:'r',k:'sev',label:'Severity of disease (stress metabolism)',opts:[
+      {l:'Absent',h:'Normal nutritional requirements',p:0},
+      {l:'Mild',h:'Hip fracture; chronic disease with acute complication — cirrhosis, COPD, haemodialysis, diabetes, oncology',p:1},
+      {l:'Moderate',h:'Major abdominal surgery, stroke, severe pneumonia, haematological malignancy',p:2},
+      {l:'Severe',h:'Head injury, bone-marrow transplant, ICU patient (APACHE II > 10)',p:3}]},
+    {t:'h',label:'Age'},
+    {t:'c',k:'age',p:1,label:'Age ≥ 70 years'}
+   ],
+   compute:function(s,sum){
+     if(s.nut==null||s.sev==null)return{lv:'',l:'Complete both sections',d:'',score:sum};
+     if(sum>=5)return{lv:'red',l:'High nutritional risk',d:'Start a nutrition care plan now. Greatest benefit from pre-operative optimisation (7–14 days nutrition support before major surgery if feasible). Confirm/grade with SGA.'};
+     if(sum>=3)return{lv:'amber',l:'At nutritional risk',d:'Start a nutrition care plan (dietitian, oral supplements / enteral feeding). Confirm and grade with SGA.'};
+     return{lv:'green',l:'Not at risk at present',d:'Re-screen weekly. If major surgery is planned, consider a preventive nutrition plan.'};
+   },
+   ref:'Kondrup J et al. <i>Clin Nutr</i> 2003;22:321–36. Weimann A et al. ESPEN guideline: clinical nutrition in surgery. <i>Clin Nutr</i> 2021;40:4745–61.'},
+
+  {id:'fluids',group:'Peri-operative',icon:'💧',title:'Maintenance IV Fluids',
+   sub:'Daily water, electrolytes & urine target by weight',protos:['ivfluids','electrolytes'],
+   intro:'Routine maintenance only — NOT for resuscitation or replacing ongoing losses (see IV Fluid protocol).',
+   fields:[
+    {t:'n',k:'wt',label:'Body weight',unit:'kg',ph:'e.g. 70'},
+    {t:'r',k:'mode',def:0,label:'Patient type',opts:[
+      {l:'Standard adult',h:'25–30 ml/kg/day',p:0},
+      {l:'Reduced volume',h:'20–25 ml/kg/day — elderly, frail, cardiac / renal impairment, malnourished / refeeding risk, early post-op',p:1}]}
+   ],
+   scoreLabel:'ml/hr',
+   compute:function(s){
+     var w=parseFloat(s.wt);if(!(w>0&&w<350))return{lv:'',l:'Enter body weight',d:'',score:'—'};
+     var lo=s.mode===1?20:25,hi=s.mode===1?25:30;
+     var dlo=Math.round(w*lo/50)*50,dhi=Math.round(w*hi/50)*50;
+     var e=Math.round(w);
+     return{lv:'blue',score:Math.round(w*lo/24)+'–'+Math.round(w*hi/24),
+       l:'Water '+dlo+' – '+dhi+' ml / 24 h',
+       d:'Na⁺ / K⁺ / Cl⁻ ≈ 1 mmol/kg/day each (~'+e+' mmol) · glucose 50–100 g/day · urine target ≥ '+Math.round(w*0.5)+' ml/hr (0.5 ml/kg/hr).'};
+   },
+   ref:'NICE NG/CG174 — Intravenous fluid therapy in adults in hospital (updated 2017). Cap at the volume for ~ 100 kg in obese patients unless advised otherwise; review fluids and electrolytes daily.'},
+
+  {id:'bmi',group:'Peri-operative',icon:'⚖️',title:'BMI',
+   sub:'Body-mass index · WHO class',protos:['nutrition'],
+   fields:[{t:'n',k:'wt',label:'Weight',unit:'kg',ph:'e.g. 82'},{t:'n',k:'ht',label:'Height',unit:'cm',ph:'e.g. 170'}],
+   scoreLabel:'kg/m²',
+   compute:function(s){
+     var w=parseFloat(s.wt),h=parseFloat(s.ht)/100;
+     if(!(w>0&&h>0.5&&h<2.5))return{lv:'',l:'Enter weight and height',d:'',score:'—'};
+     var b=w/(h*h),bs=b.toFixed(1),l,lv;
+     if(b<18.5){l='Underweight';lv='amber';}else if(b<25){l='Normal';lv='green';}else if(b<30){l='Overweight';lv='amber';}
+     else if(b<35){l='Obese class I';lv='amber';}else if(b<40){l='Obese class II';lv='red';}else{l='Obese class III';lv='red';}
+     var d='Caprini: BMI > 25 scores 1. ASA: BMI 30–40 = II, ≥ 40 = III. NRS-2002: BMI < 20.5 is a screening trigger.';
+     return{lv:lv,l:l,d:d,score:bs};
+   },
+   ref:'WHO classification of adult BMI.'},
+
+  /* ── VTE ── */
+  {id:'wellsdvt',group:'VTE',icon:'🦵',title:'Wells Score — DVT',
+   sub:'Two-level pre-test probability',protos:['dvt'],
+   fields:[
+    {t:'c',k:'a',p:1,label:'Active cancer',hint:'Treatment ongoing, within 6 months, or palliative'},
+    {t:'c',k:'b',p:1,label:'Paralysis, paresis, or recent plaster immobilisation of the leg'},
+    {t:'c',k:'c',p:1,label:'Recently bedridden ≥ 3 days, or major surgery within 12 weeks'},
+    {t:'c',k:'d',p:1,label:'Localised tenderness along the deep venous system'},
+    {t:'c',k:'e',p:1,label:'Entire leg swollen'},
+    {t:'c',k:'f',p:1,label:'Calf swelling ≥ 3 cm vs the other side',hint:'Measured 10 cm below the tibial tuberosity'},
+    {t:'c',k:'g',p:1,label:'Pitting oedema confined to the symptomatic leg'},
+    {t:'c',k:'h',p:1,label:'Collateral superficial (non-varicose) veins'},
+    {t:'c',k:'i',p:1,label:'Previously documented DVT'},
+    {t:'c',k:'j',p:-2,label:'Alternative diagnosis at least as likely as DVT'}
+   ],
+   compute:function(s,sum){
+     if(sum>=2)return{lv:'red',l:'DVT likely',d:'Proceed to compression ultrasound. Consider interim anticoagulation if imaging is delayed and bleeding risk allows (post-op: weigh bleeding risk — see DVT protocol).'};
+     return{lv:'green',l:'DVT unlikely',d:'D-dimer first in suitable patients (out-patients, not recent post-op). In our setting D-dimer is often unavailable and unhelpful post-op — proceed to ultrasound if clinical concern persists.'};
+   },
+   ref:'Wells PS et al. <i>N Engl J Med</i> 2003;349:1227–35. NICE NG158 (2020). Less accurate in in-patients, pregnancy and recurrent DVT.'},
+
+  {id:'wellspe',group:'VTE',icon:'🫁',title:'Wells Score — PE',
+   sub:'Pre-test probability of pulmonary embolism',protos:['pe'],
+   fields:[
+    {t:'c',k:'a',p:3,label:'Clinical signs / symptoms of DVT',hint:'Leg swelling and pain on palpation of deep veins'},
+    {t:'c',k:'b',p:3,label:'PE is the most likely diagnosis (or equally likely)'},
+    {t:'c',k:'c',p:1.5,label:'Heart rate > 100 / min'},
+    {t:'c',k:'d',p:1.5,label:'Immobilisation ≥ 3 days or surgery in the previous 4 weeks'},
+    {t:'c',k:'e',p:1.5,label:'Previous DVT or PE'},
+    {t:'c',k:'f',p:1,label:'Haemoptysis'},
+    {t:'c',k:'g',p:1,label:'Malignancy',hint:'On treatment, treated in the last 6 months, or palliative'}
+   ],
+   compute:function(s,sum){
+     var three=sum<2?'low':sum<=6?'moderate':'high';
+     if(sum>4)return{lv:'red',l:'PE likely (> 4)',d:'Three-tier: '+three+' probability. Arrange CTPA (immediate). If delayed, give interim anticoagulation unless contraindicated. Unstable → see high-risk PE pathway.'};
+     return{lv:'green',l:'PE unlikely (≤ 4)',d:'Three-tier: '+three+' probability. D-dimer if available; positive or unavailable → CTPA. Post-op D-dimer is unhelpful.'};
+   },
+   ref:'Wells PS et al. <i>Thromb Haemost</i> 2000;83:416–20. Konstantinides SV et al. 2019 ESC Guidelines on acute PE. <i>Eur Heart J</i> 2020;41:543–603.'},
+
+  {id:'spesi',group:'VTE',icon:'📉',title:'Simplified PESI',
+   sub:'30-day mortality in confirmed PE',protos:['pe'],
+   fields:[
+    {t:'c',k:'a',p:1,label:'Age > 80 years'},
+    {t:'c',k:'b',p:1,label:'History of cancer'},
+    {t:'c',k:'c',p:1,label:'Chronic cardiopulmonary disease',hint:'Heart failure or chronic lung disease'},
+    {t:'c',k:'d',p:1,label:'Heart rate ≥ 110 / min'},
+    {t:'c',k:'e',p:1,label:'Systolic BP < 100 mmHg'},
+    {t:'c',k:'f',p:1,label:'SpO₂ < 90%'}
+   ],
+   compute:function(s,sum){
+     if(sum===0)return{lv:'green',l:'Low risk',d:'30-day mortality ≈ 1%. If no RV dysfunction and normal troponin, consider early discharge / out-patient treatment in selected patients.'};
+     return{lv:'red',l:'Not low risk',d:'30-day mortality ≈ 10.9%. Admit; assess RV function (echo/CTPA) and troponin to identify intermediate-high risk; monitor for deterioration.'};
+   },
+   ref:'Jiménez D et al. <i>Arch Intern Med</i> 2010;170:1383–9. 2019 ESC PE guidelines.'},
+
+  /* ── ACUTE ABDOMEN / GI ── */
+  {id:'alvarado',group:'Acute abdomen & GI',icon:'🔥',title:'Alvarado Score (MANTRELS)',
+   sub:'Probability of acute appendicitis',protos:['appendicitis'],
+   intro:'Firm C default — uses clinical features and WCC only (no CRP needed).',
+   fields:[
+    {t:'h',label:'Symptoms'},
+    {t:'c',k:'m',p:1,label:'Migration of pain to the RIF'},
+    {t:'c',k:'a',p:1,label:'Anorexia'},
+    {t:'c',k:'n',p:1,label:'Nausea / vomiting'},
+    {t:'h',label:'Signs'},
+    {t:'c',k:'t',p:2,label:'Tenderness in the RIF'},
+    {t:'c',k:'r',p:1,label:'Rebound tenderness'},
+    {t:'c',k:'e',p:1,label:'Elevated temperature (≥ 37.3 °C)'},
+    {t:'h',label:'Laboratory'},
+    {t:'c',k:'l',p:2,label:'Leucocytosis (WCC > 10 × 10⁹/L)'},
+    {t:'c',k:'s',p:1,label:'Shift to the left (neutrophilia > 75%)'}
+   ],
+   compute:function(s,sum){
+     if(sum<=4)return{lv:'green',l:'Low probability',d:'Appendicitis unlikely — consider discharge with safety-netting / observe, or seek an alternative diagnosis.'};
+     if(sum<=6)return{lv:'amber',l:'Equivocal',d:'Observe with serial examination and/or image (US / CT).'};
+     return{lv:'red',l:'High probability',d:'Surgical assessment; imaging selectively. A convincing clinical picture warrants review regardless of score.'};
+   },
+   ref:'Alvarado A. <i>Ann Emerg Med</i> 1986;15:557–64. Di Saverio S et al. WSES Jerusalem guidelines. <i>World J Emerg Surg</i> 2020;15:27.'},
+
+  {id:'gbs',group:'Acute abdomen & GI',icon:'🩸',title:'Glasgow-Blatchford Score',
+   sub:'Upper GI bleed — need for intervention',protos:['ugib'],
+   intro:'Enter the admission values. Points for each item are shown as you type.',
+   fields:[
+    {t:'n',k:'urea',label:'Blood urea',unit:'mmol/L',ph:'e.g. 9'},
+    {t:'r',k:'sex',label:'Sex (for haemoglobin cut-offs)',opts:[{l:'Male',p:0},{l:'Female',p:0}]},
+    {t:'n',k:'hb',label:'Haemoglobin',unit:'g/dL',ph:'e.g. 11'},
+    {t:'n',k:'sbp',label:'Systolic BP',unit:'mmHg',ph:'e.g. 105'},
+    {t:'h',label:'Other markers'},
+    {t:'c',k:'hr',p:1,label:'Pulse ≥ 100 / min'},
+    {t:'c',k:'mel',p:1,label:'Presentation with melaena'},
+    {t:'c',k:'syn',p:2,label:'Presentation with syncope'},
+    {t:'c',k:'liv',p:2,label:'Hepatic disease (history or clinical / lab evidence)'},
+    {t:'c',k:'chf',p:2,label:'Cardiac failure'}
+   ],
+   numPts:function(k,v,s){
+     if(isNaN(v))return null;
+     if(k==='urea')return v>=25?6:v>=10?4:v>=8?3:v>=6.5?2:0;
+     if(k==='hb'){if(s.sex===1)return v<10?6:v<12?1:0;return v<10?6:v<12?3:v<13?1:0;}
+     if(k==='sbp')return v<90?3:v<100?2:v<110?1:0;
+     return 0;
+   },
+   compute:function(s,sum){
+     if(s.sex==null&&s.hb!=='' &&s.hb!=null)return{lv:'',l:'Select sex for the Hb cut-off',d:'',score:sum};
+     if(sum<=1)return{lv:'green',l:'Very low risk',d:'GBS 0–1: may be suitable for early discharge with out-patient endoscopy if clinically well and follow-up is assured.'};
+     if(sum<7)return{lv:'amber',l:'Admit — intermediate risk',d:'Admit, resuscitate, endoscopy within 24 h of presentation (earlier if unstable or variceal bleed suspected).'};
+     return{lv:'red',l:'High risk',d:'GBS ≥ 7: high likelihood of needing transfusion / endoscopic or surgical intervention. Senior review; HDU; consent while stable.'};
+   },
+   ref:'Blatchford O et al. <i>Lancet</i> 2000;356:1318–21. Laursen SB et al. <i>Gastrointest Endosc</i> 2015. NICE CG141. Urea in mmol/L; Hb in g/dL.'},
+
+  {id:'bisap',group:'Acute abdomen & GI',icon:'⚡',title:'BISAP Score',
+   sub:'Acute pancreatitis — early severity (first 24 h)',protos:['pancreatitis'],
+   fields:[
+    {t:'c',k:'b',p:1,label:'BUN > 25 mg/dL (urea > 8.9 mmol/L)'},
+    {t:'c',k:'i',p:1,label:'Impaired mental status (GCS < 15)'},
+    {t:'c',k:'s',p:1,label:'SIRS present',hint:'≥ 2 of: T > 38 or < 36 °C · HR > 90 · RR > 20 or PaCO₂ < 32 mmHg · WCC > 12 or < 4 × 10⁹/L (or > 10% bands)'},
+    {t:'c',k:'a',p:1,label:'Age > 60 years'},
+    {t:'c',k:'p',p:1,label:'Pleural effusion on imaging'}
+   ],
+   compute:function(s,sum){
+     if(sum>=3)return{lv:'red',l:'High risk — predicted severe',d:'BISAP ≥ 3: markedly increased risk of organ failure and in-hospital mortality. HDU/ICU review, goal-directed fluids, close monitoring.'};
+     if(sum===2)return{lv:'amber',l:'Intermediate',d:'Monitor closely; re-score and watch for persistent SIRS > 48 h, rising urea / haematocrit, falling urine output.'};
+     return{lv:'green',l:'Low risk',d:'Mortality < 1%. Re-assess at 24–48 h — Atlanta severity is defined by the course.'};
+   },
+   ref:'Wu BU et al. <i>Gut</i> 2008;57:1698–703. Revised Atlanta classification 2012.'},
+
+  {id:'tg18',group:'Acute abdomen & GI',icon:'🫧',title:'Tokyo (TG18) Cholecystitis Grade',
+   sub:'Severity grading once diagnosis is established',protos:['cholecystitis'],
+   intro:'Use after the TG18 diagnostic criteria are met (local + systemic inflammation + imaging).',
+   fields:[
+    {t:'h',label:'Grade III — any organ dysfunction'},
+    {t:'c',k:'g3a',p:0,label:'Cardiovascular',hint:'Hypotension needing dopamine ≥ 5 µg/kg/min or any noradrenaline'},
+    {t:'c',k:'g3b',p:0,label:'Neurological — decreased level of consciousness'},
+    {t:'c',k:'g3c',p:0,label:'Respiratory — PaO₂/FiO₂ < 300'},
+    {t:'c',k:'g3d',p:0,label:'Renal — oliguria or creatinine > 2.0 mg/dL (> 177 µmol/L)'},
+    {t:'c',k:'g3e',p:0,label:'Hepatic — PT-INR > 1.5'},
+    {t:'c',k:'g3f',p:0,label:'Haematological — platelets < 100 × 10⁹/L'},
+    {t:'h',label:'Grade II — any of'},
+    {t:'c',k:'g2a',p:0,label:'WCC > 18 × 10⁹/L'},
+    {t:'c',k:'g2b',p:0,label:'Palpable tender mass in the RUQ'},
+    {t:'c',k:'g2c',p:0,label:'Symptoms > 72 hours'},
+    {t:'c',k:'g2d',p:0,label:'Marked local inflammation',hint:'Gangrenous / emphysematous cholecystitis, pericholecystic or hepatic abscess, biliary peritonitis'}
+   ],
+   scoreLabel:'Grade',
+   compute:function(s){
+     var g3=s.g3a||s.g3b||s.g3c||s.g3d||s.g3e||s.g3f,g2=s.g2a||s.g2b||s.g2c||s.g2d;
+     if(g3)return{lv:'red',score:'III',l:'Grade III — severe',d:'Organ support + antibiotics. Urgent / early gallbladder drainage (percutaneous cholecystostomy). Early lap chole only in an advanced centre with favourable organ dysfunction; otherwise delayed.'};
+     if(g2)return{lv:'amber',score:'II',l:'Grade II — moderate',d:'Early lap chole by an experienced surgeon if CCI ≤ 5 and ASA-PS ≤ 2. Otherwise antibiotics ± drainage, then delayed cholecystectomy.'};
+     return{lv:'green',score:'I',l:'Grade I — mild',d:'Early laparoscopic cholecystectomy if CCI ≤ 5 and ASA-PS ≤ 2; otherwise antibiotics / observation and delayed surgery.'};
+   },
+   ref:'Yokoe M et al. TG18 diagnostic criteria and severity grading. <i>J Hepatobiliary Pancreat Sci</i> 2018;25:41–54. Okamoto K et al. TG18 flowchart. 2018;25:55–72.'},
+
+  {id:'boey',group:'Acute abdomen & GI',icon:'🔴',title:'Boey Score',
+   sub:'Perforated peptic ulcer — operative mortality',protos:['ppu'],
+   fields:[
+    {t:'c',k:'a',p:1,label:'Shock on admission (systolic BP < 90 mmHg)'},
+    {t:'c',k:'b',p:1,label:'Significant medical comorbidity (ASA ≥ 3)'},
+    {t:'c',k:'c',p:1,label:'Duration of perforation > 24 hours'}
+   ],
+   compute:function(s,sum){
+     return [
+      {lv:'green',l:'Mortality ~0–1%',d:'Proceed to surgery.'},
+      {lv:'amber',l:'Mortality ~10%',d:'Surgery still indicated; optimise pre-op.'},
+      {lv:'red',l:'Mortality ~45%',d:'High risk — consider carefully; senior-led decision.'},
+      {lv:'red',l:'Mortality ~100%',d:'Extremely high risk — individualised senior decision; non-operative management may be considered.'}][sum];
+   },
+   ref:'Boey J, Wong J, Ong GB. <i>Ann Surg</i> 1982;196:265–9. Boey J et al. <i>Ann Surg</i> 1987;205:22–6.'},
+
+  /* ── ACUTE CARE ── */
+  {id:'qsofa',group:'Sepsis & acute care',icon:'🦠',title:'qSOFA',
+   sub:'Bedside prompt for sepsis with poor outcome',protos:['postchecklist','ssi','footemerg'],
+   fields:[
+    {t:'c',k:'a',p:1,label:'Respiratory rate ≥ 22 / min'},
+    {t:'c',k:'b',p:1,label:'Altered mentation (GCS < 15)'},
+    {t:'c',k:'c',p:1,label:'Systolic BP ≤ 100 mmHg'}
+   ],
+   compute:function(s,sum){
+     if(sum>=2)return{lv:'red',l:'High risk of poor outcome',d:'Treat as sepsis until proven otherwise: Sepsis Six within 1 hour, source control, senior + HDU/ICU review.'};
+     return{lv:sum?'amber':'green',l:'qSOFA < 2',d:'Does NOT exclude sepsis — Surviving Sepsis 2021 advises against qSOFA alone as a screening tool. Reassess regularly (NEWS2, lactate).'};
+   },
+   ref:'Seymour CW et al. <i>JAMA</i> 2016;315:762–74. Evans L et al. Surviving Sepsis Campaign 2021. <i>Crit Care Med</i> 2021;49:e1063–e1143.'},
+
+  {id:'gcs',group:'Sepsis & acute care',icon:'🧠',title:'Glasgow Coma Scale',
+   sub:'Eye · Verbal · Motor',protos:['traumaprimary'],
+   fields:[
+    {t:'r',k:'e',label:'Eye opening (E)',opts:[{l:'Spontaneous',p:4},{l:'To sound',p:3},{l:'To pressure',p:2},{l:'None',p:1}]},
+    {t:'r',k:'v',label:'Verbal response (V)',opts:[{l:'Orientated',p:5},{l:'Confused',p:4},{l:'Words',p:3},{l:'Sounds',p:2},{l:'None',p:1}]},
+    {t:'r',k:'m',label:'Motor response (M)',opts:[{l:'Obeys commands',p:6},{l:'Localising',p:5},{l:'Normal flexion (withdraws)',p:4},{l:'Abnormal flexion',p:3},{l:'Extension',p:2},{l:'None',p:1}]}
+   ],
+   compute:function(s,sum){
+     if(s.e==null||s.v==null||s.m==null)return{lv:'',l:'Score all three components',d:'',score:sum||'—'};
+     var parts='E'+CALCMAP.gcs.fields[0].opts[s.e].p+' V'+CALCMAP.gcs.fields[1].opts[s.v].p+' M'+CALCMAP.gcs.fields[2].opts[s.m].p;
+     if(sum<=8)return{lv:'red',l:'Severe ('+parts+')',d:'GCS ≤ 8 — secure a definitive airway. Urgent CT head; neurosurgical liaison.'};
+     if(sum<=12)return{lv:'amber',l:'Moderate ('+parts+')',d:'Close neuro-observations; CT head; senior review.'};
+     return{lv:'green',l:'Mild ('+parts+')',d:'Continue neuro-observations; any fall of ≥ 2 points warrants urgent review.'};
+   },
+   ref:'Teasdale G, Jennett B. <i>Lancet</i> 1974. ATLS 11th ed. Record intubated patients as V"T".'}
+  ];
+
+  var CALCMAP={};CALCS.forEach(function(c){CALCMAP[c.id]=c;});
+
+  // ── Calculator engine: builds a view per calculator ──
+  var TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function fmtPts(p){return (p>0?'+':'')+(p%1?p.toFixed(1):p);}
+
+  function buildCalcView(c){
+    var v=document.createElement('div');v.className='view calc-view';v.id='calc-'+c.id;
+    var h='<div class="pbar"><div class="kicker">Score · '+esc(c.group)+'</div><h1>'+esc(c.title)+'</h1><div class="sub">'+esc(c.sub)+'</div></div><main>';
+    h+='<div class="result" id="res-'+c.id+'"><div class="rcard"><div class="rscore"><b>0</b><span>'+(c.scoreLabel||'Points')+'</span></div><div class="rtxt"><div class="rl"></div><div class="rd"></div></div></div></div>';
+    if(c.intro)h+='<p class="cintro">'+c.intro+'</p>';
+    var open=false;
+    function closeG(){if(open){h+='</div>';open=false;}}
+    function openG(label,small){closeG();h+='<div class="cgroup"><div class="ghead">'+label+(small?'<small>'+small+'</small>':'')+'</div>';open=true;}
+    c.fields.forEach(function(f){
+      if(f.t==='h'){openG(esc(f.label));}
+      else if(f.t==='r'){
+        openG(esc(f.label),'choose one');
+        f.opts.forEach(function(o,i){
+          h+='<label class="opt radio" data-k="'+f.k+'" data-i="'+i+'"><input type="radio" name="'+c.id+'-'+f.k+'"><span class="box">'+TICK+'</span>'+
+             '<span class="otxt">'+esc(o.l)+(o.h?'<small>'+esc(o.h)+'</small>':'')+'</span>'+
+             (c.scoreLabel?'':'<span class="pts">'+fmtPts(o.p)+'</span>')+'</label>';
+        });
+        closeG();
+      }
+      else if(f.t==='c'){
+        if(!open)openG('Criteria');
+        h+='<label class="opt" data-k="'+f.k+'"><input type="checkbox"><span class="box">'+TICK+'</span>'+
+           '<span class="otxt">'+esc(f.label)+(f.hint?'<small>'+esc(f.hint)+'</small>':'')+'</span>'+
+           (f.p?'<span class="pts">'+fmtPts(f.p)+'</span>':'')+'</label>';
+      }
+      else if(f.t==='n'){
+        if(!open)openG('Values');
+        h+='<div class="numrow"><label for="'+c.id+'-'+f.k+'">'+esc(f.label)+(f.hint?'<small>'+esc(f.hint)+'</small>':'')+'</label>'+
+           '<input id="'+c.id+'-'+f.k+'" data-k="'+f.k+'" type="number" inputmode="decimal" step="any" placeholder="'+(f.ph||'')+'">'+
+           '<span class="unit">'+esc(f.unit||'')+'</span>'+(c.numPts?'<span class="pts" data-np="'+f.k+'">—</span>':'')+'</div>';
+      }
+    });
+    closeG();
+    h+='<div class="cactions"><button class="cbtn" data-act="reset">↺ Reset</button><button class="cbtn" data-act="copy">⧉ Copy result</button><a class="cbtn wa" data-act="wa" target="_blank" rel="noopener">Share on WhatsApp</a></div>';
+    h+='<div class="cdisclaim">Scores support — never replace — clinical judgement. Do not enter or share patient identifiers.</div>';
+    h+='<p class="cref"><b>Reference:</b> '+c.ref+'</p>';
+    if(c.protos&&c.protos.length){
+      h+='<div class="calclinks" style="padding:0;margin-top:12px"><div class="inner"><span class="lab">Related protocol</span>';
+      c.protos.forEach(function(pid){var el=document.querySelector('.proto-card[data-go="'+pid+'"] h2');if(el)h+='<a href="#'+pid+'" style="background:var(--navy)">'+esc(el.textContent)+'</a>';});
+      h+='</div></div>';
+    }
+    h+='</main>';
+    v.innerHTML=h;
+
+    var state={};
+    function sumUp(){
+      var sum=0,picked=[];
+      c.fields.forEach(function(f){
+        if(f.t==='c'&&state[f.k]){sum+=f.p;picked.push(f.label);}
+        if(f.t==='r'&&state[f.k]!=null){sum+=f.opts[state[f.k]].p;picked.push(f.label+': '+f.opts[state[f.k]].l);}
+        if(f.t==='n'&&c.numPts){
+          var val=parseFloat(state[f.k]);var p=c.numPts(f.k,val,state);
+          var badge=v.querySelector('[data-np="'+f.k+'"]');
+          if(badge)badge.textContent=p==null?'—':fmtPts(p)||'0';
+          if(p!=null){sum+=p;picked.push(f.label+' '+val+' '+(f.unit||''));}
+        }
+        if(f.t==='n'&&!c.numPts&&state[f.k])picked.push(f.label+' '+state[f.k]+' '+(f.unit||''));
+      });
+      return{sum:Math.round(sum*10)/10,picked:picked};
+    }
+    var last={};
+    function update(){
+      var r=sumUp(),res=c.compute(state,r.sum)||{};
+      var score=res.score!=null?res.score:r.sum;
+      var box=v.querySelector('.result');
+      box.className='result '+(res.lv||'');
+      box.querySelector('.rscore b').textContent=score;
+      box.querySelector('.rl').textContent=res.l||'';
+      box.querySelector('.rd').textContent=res.d||'';
+      last={score:score,res:res,picked:r.picked};
+      var wa=v.querySelector('[data-act="wa"]');wa.href='https://wa.me/?text='+encodeURIComponent(summary());
+    }
+    function summary(){
+      var t=c.title+': '+last.score+(c.scoreLabel&&c.scoreLabel!=='Points'?' '+c.scoreLabel:'')+' — '+(last.res.l||'');
+      if(last.res.d)t+='\n'+last.res.d;
+      if(last.picked.length)t+='\nBased on: '+last.picked.join('; ');
+      t+='\n(Firm C Protocols — '+location.href.split('#')[0]+'#calc-'+c.id+')';
+      return t;
+    }
+    v.querySelectorAll('.opt').forEach(function(o){
+      o.addEventListener('click',function(e){
+        e.preventDefault();
+        var k=o.getAttribute('data-k');
+        if(o.classList.contains('radio')){
+          var i=+o.getAttribute('data-i');
+          var already=state[k]===i;
+          v.querySelectorAll('.opt.radio[data-k="'+k+'"]').forEach(function(x){x.classList.remove('on');});
+          if(already){state[k]=null;}else{state[k]=i;o.classList.add('on');}
+        }else{
+          state[k]=!state[k];o.classList.toggle('on',state[k]);
+        }
+        update();
+      });
+    });
+    v.querySelectorAll('input[type=number]').forEach(function(inp){
+      inp.addEventListener('input',function(){state[inp.getAttribute('data-k')]=inp.value;update();});
+    });
+    function reset(){
+      state={};
+      v.querySelectorAll('.opt').forEach(function(o){o.classList.remove('on');});
+      v.querySelectorAll('input[type=number]').forEach(function(i){i.value='';});
+      c.fields.forEach(function(f){if(f.t==='r'&&f.def!=null){state[f.k]=f.def;v.querySelector('.opt.radio[data-k="'+f.k+'"][data-i="'+f.def+'"]').classList.add('on');}});
+      update();
+    }
+    v.querySelector('[data-act="reset"]').addEventListener('click',function(){reset();window.scrollTo({top:0,behavior:'smooth'});});
+    v.querySelector('[data-act="copy"]').addEventListener('click',function(){
+      var btn=this,t=summary();
+      function done(){btn.textContent='✓ Copied';setTimeout(function(){btn.textContent='⧉ Copy result';},1600);}
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback();});}else fallback();
+      function fallback(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(ta);}
+    });
+    reset();
+    return v;
+  }
+
+  // Build the Scores tab + calculator views
+  (function(){
+    var panel=document.getElementById('tab-scores');
+    var groups={},order=[];
+    CALCS.forEach(function(c){if(!groups[c.group]){groups[c.group]=[];order.push(c.group);}groups[c.group].push(c);});
+    var html='';
+    order.forEach(function(g){
+      html+='<div class="menu"><div class="menu-label">'+esc(g)+'</div>';
+      groups[g].forEach(function(c){
+        html+='<div class="proto-card" data-go="calc-'+c.id+'"><div class="proto-ic">'+c.icon+'</div><div class="proto-meta"><h2>'+esc(c.title)+'</h2><span>'+esc(c.sub)+'</span></div><div class="proto-arrow">›</div></div>';
+      });
+      html+='</div>';
+    });
+    panel.innerHTML=html;
+    var anchor=document.getElementById('calc-anchor');
+    CALCS.forEach(function(c){anchor.parentNode.insertBefore(buildCalcView(c),anchor);});
+
+    // "Scores for this protocol" strip under each protocol's chip bar
+    var byProto={};
+    CALCS.forEach(function(c){(c.protos||[]).forEach(function(p){(byProto[p]=byProto[p]||[]).push(c);});});
+    Object.keys(byProto).forEach(function(pid){
+      var view=document.getElementById(pid);if(!view)return;
+      var after=view.querySelector('.chipbar')||view.querySelector('.pbar');if(!after)return;
+      var d=document.createElement('div');d.className='calclinks';
+      d.innerHTML='<div class="inner"><span class="lab">🧮 Scores</span>'+byProto[pid].map(function(c){return '<a href="#calc-'+c.id+'">'+esc(c.title.replace(/ \(.*\)$/,''))+'</a>';}).join('')+'</div>';
+      after.parentNode.insertBefore(d,after.nextSibling);
+    });
+    document.getElementById('nCalcs').textContent=CALCS.length;
+    document.getElementById('nProtos').textContent=document.querySelectorAll('.tab-panel:not(#tab-scores) .proto-card').length;
+  })();
+
   // ── Access code ──
   // To change the access code, edit the value below between the quotes.
+  // (Changing it also signs out every phone that had "remembered" the old code.)
   var ACCESS_CODE = "firmc";
+  var LS_KEY='firmc_unlocked';
 
   var lock=document.getElementById('lock');
   var pw=document.getElementById('pw');
   var pwerr=document.getElementById('pwerr');
-
+  function remembered(){try{return localStorage.getItem(LS_KEY)===ACCESS_CODE.toLowerCase();}catch(e){return false;}}
   function tryUnlock(){
     if(pw.value.trim().toLowerCase()===ACCESS_CODE.toLowerCase()){
+      try{localStorage.setItem(LS_KEY,ACCESS_CODE.toLowerCase());}catch(e){}
       lock.classList.add('hidden');
     }else{
       pwerr.textContent="Incorrect code — please try again.";
@@ -7030,36 +7760,50 @@
       pw.focus();
     }
   }
+  if(remembered()){lock.classList.add('hidden');}else{pw.focus();}
   document.getElementById('unlock').addEventListener('click',tryUnlock);
   pw.addEventListener('keydown',function(e){if(e.key==='Enter'){tryUnlock();}});
-  pw.focus();
 
   // ── Tab switching ──
-  document.querySelectorAll('.tab').forEach(function(tab){
-    tab.addEventListener('click',function(){
-      document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
-      document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
-      tab.classList.add('active');
-      document.getElementById(tab.getAttribute('data-tab')).classList.add('active');
-      window.scrollTo({top:0});
-    });
-  });
-
-  // ── View router ──
-  var views=document.querySelectorAll('.view');
-  var backBtn=document.getElementById('backBtn');
-
-  function show(id){
-    views.forEach(function(v){v.classList.remove('active');});
+  function setTab(id){
+    var tab=document.querySelector('.tab[data-tab="'+id+'"]');if(!tab)return;
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
+    tab.classList.add('active');
     document.getElementById(id).classList.add('active');
-    backBtn.classList.toggle('show', id!=='home');
-    window.scrollTo({top:0});
+    try{sessionStorage.setItem('firmc_tab',id);}catch(e){}
   }
-
-  document.querySelectorAll('[data-go]').forEach(function(c){
-    c.addEventListener('click',function(){show(c.getAttribute('data-go'));});
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click',function(){setTab(tab.getAttribute('data-tab'));});
   });
-  backBtn.addEventListener('click',function(){show('home');});
+  try{var st=sessionStorage.getItem('firmc_tab');if(st)setTab(st);}catch(e){}
+
+  // ── View router (hash-based, so links like …/#calc-caprini or …/#hernia open directly
+  //    and the phone's Back button returns to the previous screen) ──
+  var backBtn=document.getElementById('backBtn');
+  var homeScroll=0;
+  function show(id){
+    var target=document.getElementById(id);
+    if(!target||!target.classList.contains('view')){id='home';target=document.getElementById('home');}
+    var cur=document.querySelector('.view.active');
+    if(cur&&cur.id==='home')homeScroll=window.pageYOffset;
+    document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+    target.classList.add('active');
+    backBtn.classList.toggle('show', id!=='home');
+    if(id.indexOf('calc-')===0)setTab('tab-scores');
+    window.scrollTo({top:id==='home'?homeScroll:0});
+    document.title=(id==='home'?'':(target.querySelector('.pbar h1')||{}).textContent+' · ')+'Firm C Surgical Protocols';
+  }
+  function route(){show((location.hash||'#home').slice(1)||'home');}
+  window.addEventListener('hashchange',route);
+
+  document.addEventListener('click',function(e){
+    var c=e.target.closest('[data-go]');
+    if(c){location.hash=c.getAttribute('data-go');}
+  });
+  backBtn.addEventListener('click',function(){
+    location.hash='home';
+  });
 
   // Accordions
   document.querySelectorAll('.sec-head').forEach(function(h){
@@ -7076,12 +7820,48 @@
     });
   });
 
+  // ── Search (titles, descriptions and full protocol text) ──
+  (function(){
+    var home=document.getElementById('home'),box=document.getElementById('q'),wrap=box.parentNode;
+    var none=document.getElementById('noresults');
+    var cards=[].slice.call(document.querySelectorAll('#home .proto-card'));
+    var idx=cards.map(function(c){
+      var v=document.getElementById(c.getAttribute('data-go'));
+      return{card:c,head:c.textContent.toLowerCase(),body:v?v.textContent.toLowerCase():''};
+    });
+    function run(){
+      var q=box.value.trim().toLowerCase();
+      wrap.classList.toggle('has',!!q);
+      if(!q){home.classList.remove('searching');cards.forEach(function(c){c.classList.remove('nomatch');});
+        document.querySelectorAll('#home .menu').forEach(function(m){m.classList.remove('nomatch');});return;}
+      home.classList.add('searching');
+      var words=q.split(/\s+/),hits=0;
+      idx.forEach(function(it){
+        var ok=words.every(function(w){return it.head.indexOf(w)!==-1||it.body.indexOf(w)!==-1;});
+        it.card.classList.toggle('nomatch',!ok);if(ok)hits++;
+      });
+      document.querySelectorAll('#home .menu').forEach(function(m){
+        m.classList.toggle('nomatch',!m.querySelector('.proto-card:not(.nomatch)'));
+      });
+      none.classList.toggle('show',hits===0);
+    }
+    box.addEventListener('input',run);
+    wrap.querySelector('.sclear').addEventListener('click',function(){box.value='';run();box.focus();});
+  })();
+
   // Back to top
   var bt=document.getElementById('backtop');
   window.addEventListener('scroll',function(){
     if(window.pageYOffset>400){bt.classList.add('show');}else{bt.classList.remove('show');}
   });
   bt.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+
+  // Keep sticky bars just under the masthead whatever its height
+  var mast=document.querySelector('.masthead');
+  function setMH(){document.documentElement.style.setProperty('--mh',mast.offsetHeight+'px');}
+  window.addEventListener('resize',setMH);
+  window.addEventListener('hashchange',setMH);
+  route();setMH();
 </script>
 </body>
 </html>
