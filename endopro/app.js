@@ -590,27 +590,32 @@ function buildPDFAt(s, isC, lvl){
   header();
   let photoCol = null;   // {px, pw, bottom, page}: where the photo column ends, so the signature can go under it
 
-  { const rows = s.pt.instrument ? 4 : 3, y0 = y, bandH = 11 + rows*7 + 2;
+  { // patient details: a slim band, two rows of three
+    const y0 = y - 2, rowH = 6.6, bandH = 3 + 2*rowH + 1.5;
+    const colX = [0, (CW-8)*0.34, (CW-8)*0.72], colW = [(CW-8)*0.34, (CW-8)*0.38, (CW-8)*0.28];
+    const cells = [[['Name', s.pt.name],['Age / Sex', [s.pt.age, s.pt.sex].filter(Boolean).join(' / ')],['Date', fmtDate(s.pt.date)]],
+                   [['MRN / ID', s.pt.mrn],['Facility', s.pt.facility],['Referrer', s.pt.referrer]]];
     doc.setFillColor(...C.light); doc.roundedRect(ML, y0, CW, bandH, 2, 2, 'F');
-    X = ML+5; TW = CW-10; y = y0 - 1;
-    section('Patient details');
-    fieldRow([['Name', s.pt.name],['MRN / ID', s.pt.mrn]]);
-    fieldRow([['Age / Sex', [s.pt.age, s.pt.sex].filter(Boolean).join(' / ')],['Date', fmtDate(s.pt.date)]]);
-    fieldRow([['Referrer', s.pt.referrer],['Facility', s.pt.facility]]);
-    if(s.pt.instrument) fieldRow([['Instrument', s.pt.instrument]]);
+    cells.forEach((row,r)=>row.forEach((c,k)=>{
+      const x = ML + 4 + colX[k], yy = y0 + 3 + r*rowH + 4.2, lw = k===0 ? 12 : k===1 ? 15 : 16;
+      doc.setTextColor(...C.grey); doc.setFont('helvetica','bold'); doc.setFontSize(6.8);
+      doc.text(String(c[0]).toUpperCase(), x, yy);
+      doc.setTextColor(20,44,58); doc.setFont('helvetica', k===0&&r===0 ? 'bold' : 'normal'); doc.setFontSize(9.3);
+      doc.text(String(c[1]||'\u2014'), x + lw, yy+0.1, {maxWidth: colW[k] - lw - 3});
+    }));
     y = y0 + bandH + 3; X = ML; TW = CW; }
 
   // Photos beside the text: written report on the left, images down the right
   let leftover = s.photos.slice();
   if(s.photos.length){
-    TW = Math.round(CW*0.6); const px = ML + TW + 7, pw = CW - TW - 7;
+    TW = Math.round(CW*0.56); const px = ML + TW + 7, pw = CW - TW - 7;
     let py = y + 2;
     doc.setTextColor(...C.dark); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
     doc.setCharSpace(0.35); doc.text('ENDOSCOPIC IMAGES', px, py+4); doc.setCharSpace(0);
     doc.setFillColor(...C.sky); doc.rect(px, py+6, 12, 0.9, 'F');
     py += 10;
     leftover = [];
-    const fitN = Math.min(s.photos.length, 4), maxIH = Math.min(56, (276 - LV.reserve - py)/fitN - 13);   // up to 4 photos beside the text
+    const fitN = Math.min(s.photos.length, 4), maxIH = Math.min(95, (276 - LV.reserve - py)/fitN - 13);   // up to 4 photos beside the text
     s.photos.forEach((p,i)=>{
       const ar = p.w/p.h; let iw = pw-2, ih = iw/ar; if(ih > maxIH){ ih = maxIH; iw = ih*ar; }
       const cellH = ih + 9;
@@ -636,10 +641,12 @@ function buildPDFAt(s, isC, lvl){
   section(isC?'Preparation & extent':'Procedure detail');
   if(isC){
     const bt = bbpsTotal(s);
+    if(s.pt.instrument) fieldRow([['Instrument', s.pt.instrument]]);
     fieldRow([['BBPS', bt===null?'Not scored':bt+' / 9  (R'+s.bbps.R+'  T'+s.bbps.T+'  L'+s.bbps.L+')'],['DRE', s.dre]]);
     fieldRow([['Extent reached', s.extent + (s.ileum?' + terminal ileum':'')],['Withdrawal', s.withdrawal?s.withdrawal+' min':'\u2014']]);
     fieldRow([['Retroflexion', s.retro?'Performed (rectum)':'Not performed'],['Ileal intubation', s.ileum?'Yes':'No']]);
   } else {
+    if(s.pt.instrument) fieldRow([['Instrument', s.pt.instrument]]);
     fieldRow([['Extent reached', s.ogdExtent],['GE junction', s.gej?s.gej+' cm from the incisors':'\u2014']]);
     fieldRow([['J-manoeuvre', s.jman?'Performed':'Not performed'],['CLO test', s.clo]]);
   }
