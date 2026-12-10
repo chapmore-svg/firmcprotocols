@@ -308,3 +308,7 @@ body:not(.on-report) .bottombar{display:none;}
 .rpt-pt .kv .k{font-size:10.5px; text-transform:uppercase; letter-spacing:.04em;}
 @media (max-width:560px){ .rpt-pt .kv{grid-template-columns:auto 1fr;} }
 .rpt-sign{padding-top:60px;}
+/* report files */
+.rh-right{display:flex; flex-direction:column; align-items:flex-end; gap:6px;}
+.rh-file{flex:none; padding:7px 11px; font-size:.78rem; gap:6px;} .rh-file svg{width:16px; height:16px;}
+.load-report{width:100%; margin:4px 0 10px; padding:11px; font-size:.9rem;}

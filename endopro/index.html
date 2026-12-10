@@ -55,6 +55,9 @@
 
   <div class="card recent">
     <div class="recent-h"><h2>Recent reports</h2><span class="fine" id="recentNote"></span></div>
+    <button class="btn ghost tap load-report" onclick="document.getElementById('reportFileIn').click()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m0 0l-2.5-2.5M12 16l2.5-2.5"/></svg> Load a report file (from Drive or another device)</button>
+    <input type="file" id="reportFileIn" hidden onchange="loadReportFile(this)">
     <div id="recentList"></div>
   </div>
 
@@ -78,7 +81,11 @@
       <p class="rh-kind" id="rhKind">Colonoscopy report</p>
       <h1 class="rh-name" id="rhName">New report</h1>
     </div>
-    <span class="saved" id="savedState">Saved on this device</span>
+    <div class="rh-right">
+      <span class="saved" id="savedState">Saved on this device</span>
+      <button class="btn ghost tap rh-file" onclick="saveReportFile()" title="Save this report, with its photos, as a file (e.g. in Google Drive) to open on another device">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg> Save report file</button>
+    </div>
   </div>
   <main id="formWrap"></main>
   <div id="previewWrap"></div>

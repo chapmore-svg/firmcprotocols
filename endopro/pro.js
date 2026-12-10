@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.3.8";
+const APP_VERSION = "1.4.0";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -303,6 +303,56 @@ async function saveToPatientFolder(file, root){
   while(await exists(name)) name = file.name.replace(/\.pdf$/, ` (${n++}).pdf`);
   const fh = await folder.getFileHandle(name, {create:true}); const w = await fh.createWritable(); await w.write(file); await w.close();
   toast(`Saved to ${folder.name} ✓`, 4500);
+}
+
+
+/* ============ report files: move a report (with its photos) between devices ============ */
+function reportFileName(){
+  const s = st(), nm = (s.pt.name||"Patient").trim().replace(/\s+/g," ");
+  return `${nm} - ${proc==="colo"?"Colonoscopy":"Upper GI Endoscopy"} - ${s.pt.date||""} (Endo report file).json`.replace(/[\\/:*?"<>|]+/g,"-");
+}
+async function saveReportFile(){
+  if(typeof waitForPhotos==="function") await waitForPhotos();
+  if(currentId) await saveNow();
+  const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString()});
+  const name = reportFileName(), file = new File([body], name, {type:"application/json"});
+  if(window.showSaveFilePicker){                                    // computer: Save-as window (e.g. into G:\My Drive)
+    try{ const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:"Endo report file", accept:{"application/json":[".json"]}}], id:"endo-reportfile"});
+         const w = await h.createWritable(); await w.write(file); await w.close(); toast("Report file saved ✓ Open it on another device with Load a report file."); return; }
+    catch(e){ if(e.name==="AbortError") return; }
+  }
+  if(canShareFile(file)){                                            // phone / tablet: straight to Drive
+    const c = await choose("Save the report file", `<p>Save it to <b>Google Drive</b> to open this report, photos included, on another device. In the share menu choose <b>Drive</b>, pick a folder and tap <b>Save</b>.</p>`,
+      [{label:"Save to Google Drive", value:"drive", primary:true},{label:"Save to Downloads", value:"dl"},{label:"Cancel", value:null, ghost:true}]);
+    if(c==="drive"){ try{ await navigator.share({files:[file], title:name}); toast("Report file sent ✓ Check it appears in Drive."); return; }catch(e){ if(e.name==="AbortError") return; } }
+    else if(c!=="dl") return;
+  }
+  downloadBlob(file, name); toast("Report file saved to Downloads ✓", 4000);
+}
+function loadReportFile(input){
+  const f = input.files && input.files[0]; input.value = ""; if(!f) return;
+  const fr = new FileReader();
+  fr.onerror = ()=>toast("Couldn't open that file. If it's in Drive, check it has finished downloading.", 5000);
+  fr.onload = async ()=>{
+    let d = null; try{ d = JSON.parse(String(fr.result).replace(/^\uFEFF/,"")); }catch(_){}
+    if(!d || d.app!=="endopro" || !d.s || !d.proc){
+      await choose("That isn't a report file", `<p><b>${esc(f.name)}</b> isn't an Endo Report Pro report file. Choose the file made by <b>Save report file</b>; its name ends in <b>(Endo report file).json</b>.</p>`, [{label:"OK", value:true, primary:true}]);
+      return;
+    }
+    let id = d.id || newId();
+    const here = await DB.get(id).catch(()=>null);
+    if(here){
+      const c = await choose("This report is already on this device", `<p>Replace the copy on this device (last changed ${new Date(here.updated).toLocaleString()}) with the one in the file, or keep both?</p>`,
+        [{label:"Replace with the file's version", value:"replace", primary:true},{label:"Keep both", value:"both"},{label:"Cancel", value:null, ghost:true}]);
+      if(!c) return;
+      if(c==="both") id = newId();
+    }
+    await DB.put({id, proc:d.proc, s:d.s, created:here&&id===here.id?here.created:Date.now(), updated:Date.now()});
+    await openReport(id);
+    const n = (d.s.photos||[]).length;
+    toast(`Report loaded ✓ ${n} photo${n===1?"":"s"} included.`, 4000);
+  };
+  fr.readAsText(f);
 }
 
 /* ============ question box ============ */
