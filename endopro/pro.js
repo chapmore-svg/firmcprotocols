@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -302,12 +302,18 @@ async function saveToPatientFolder(file, root){
   const exists = async nm=>{ try{ await folder.getFileHandle(nm); return true; }catch(_){ return false; } };
   while(await exists(name)) name = file.name.replace(/\.pdf$/, ` (${n++}).pdf`);
   const fh = await folder.getFileHandle(name, {create:true}); const w = await fh.createWritable(); await w.write(file); await w.close();
-  toast(`Saved to ${folder.name} ✓`, 4500);
+  // ...and the editable report file beside it, so the report can be reopened and edited on another device
+  try{ if(currentId) await saveNow();
+       const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString()});
+       const rh = await folder.getFileHandle(name.replace(/\.pdf$/i, "") + " (Endo report file).json", {create:true});
+       const rw = await rh.createWritable(); await rw.write(body); await rw.close();
+       toast(`Saved to ${folder.name} ✓ (PDF, plus a report file to reopen it on another device)`, 5500); }
+  catch(_){ toast(`Saved to ${folder.name} ✓`, 4500); }
 }
 
 
 /* ============ report files: move a report (with its photos) between devices ============ */
-function reportFileName(){
+function reportDataFileName(){
   const s = st(), nm = (s.pt.name||"Patient").trim().replace(/\s+/g," ");
   return `${nm} - ${proc==="colo"?"Colonoscopy":"Upper GI Endoscopy"} - ${s.pt.date||""} (Endo report file).json`.replace(/[\\/:*?"<>|]+/g,"-");
 }
@@ -315,7 +321,7 @@ async function saveReportFile(){
   if(typeof waitForPhotos==="function") await waitForPhotos();
   if(currentId) await saveNow();
   const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString()});
-  const name = reportFileName(), file = new File([body], name, {type:"application/json"});
+  const name = reportDataFileName(), file = new File([body], name, {type:"application/json"});
   if(window.showSaveFilePicker){                                    // computer: Save-as window (e.g. into G:\My Drive)
     try{ const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:"Endo report file", accept:{"application/json":[".json"]}}], id:"endo-reportfile"});
          const w = await h.createWritable(); await w.write(file); await w.close(); toast("Report file saved ✓ Open it on another device with Load a report file."); return; }
@@ -335,9 +341,14 @@ function loadReportFile(input){
   fr.onerror = ()=>toast("Couldn't open that file. If it's in Drive, check it has finished downloading.", 5000);
   fr.onload = async ()=>{
     let d = null; try{ d = JSON.parse(String(fr.result).replace(/^\uFEFF/,"")); }catch(_){}
+    await importReport(d, f.name);
+  };
+  fr.readAsText(f);
+}
+async function importReport(d, fname){
     if(!d || d.app!=="endopro" || !d.s || !d.proc){
-      await choose("That isn't a report file", `<p><b>${esc(f.name)}</b> isn't an Endo Report Pro report file. Choose the file made by <b>Save report file</b>; its name ends in <b>(Endo report file).json</b>.</p>`, [{label:"OK", value:true, primary:true}]);
-      return;
+      await choose("That isn't a report file", `<p><b>${esc(fname)}</b> isn't an Endo Report Pro report file. Choose the file made by <b>Save report file</b>; its name ends in <b>(Endo report file).json</b>.</p>`, [{label:"OK", value:true, primary:true}]);
+      return false;
     }
     let id = d.id || newId();
     const here = await DB.get(id).catch(()=>null);
@@ -351,8 +362,28 @@ function loadReportFile(input){
     await openReport(id);
     const n = (d.s.photos||[]).length;
     toast(`Report loaded ✓ ${n} photo${n===1?"":"s"} included.`, 4000);
-  };
-  fr.readAsText(f);
+    return true;
+}
+// Files shared into the app (Google Drive app → Share → Endo Report Pro)
+async function handleIncoming(){
+  const items = await DB.kvGet("incoming").catch(()=>null); await DB.kvDel("incoming").catch(()=>{});
+  if(!items || !items.length){ goTab("home", true); return; }
+  const isImg = it => /^image\//.test(it.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(it.name);
+  const imgs = items.filter(isImg), others = items.filter(it=>!isImg(it));
+  for(const it of others){                          // report files
+    let d = null; try{ d = JSON.parse((await it.blob.text()).replace(/^\uFEFF/,"")); }catch(_){}
+    if(d && d.app==="endopro"){ await importReport(d, it.name); }
+    else toast(`${it.name} isn't a picture or a report file, so it wasn't added`, 5000);
+  }
+  if(!imgs.length){ if(!others.length) goTab("home", true); return; }
+  const who = currentId ? (st().pt.name || "the open report") : null;
+  const opts = [];
+  if(currentId) opts.push({label:`Add to ${who}'s report`, value:"open", primary:true});
+  opts.push({label:"Start a new upper GI report", value:"ogd", primary:!currentId}, {label:"Start a new colonoscopy report", value:"colo"}, {label:"Cancel", value:null, ghost:true});
+  const c = await choose(`Add ${imgs.length} photo${imgs.length===1?"":"s"}?`, `<p>${imgs.length} photo${imgs.length===1?"":"s"} shared to Endo Report Pro. Which report should ${imgs.length===1?"it":"they"} go in?</p>`, opts);
+  if(!c){ goTab("home", true); return; }
+  if(c==="ogd" || c==="colo") await newReport(c); else goTab("report", true);
+  addPhotos(imgs.map(it=>new File([it.blob], it.name, {type:it.type})));
 }
 
 /* ============ question box ============ */
@@ -538,5 +569,6 @@ window.addEventListener("pagehide", ()=>{ if(currentId) saveNow(); });
     const rec = await DB.get(last).catch(()=>null);
     if(rec){ S[rec.proc] = Object.assign(freshState(rec.proc), rec.s); currentId = rec.id; proc = rec.proc; document.getElementById("tabColo").classList.toggle("active", proc==="colo"); curSeg = proc==="colo" ? "Rectum" : "Oesophagus"; _render(); updateReportHead(); }
   }
+  if(startHash==="incoming"){ history.replaceState(null,"","#home"); await handleIncoming(); return; }
   goTab(startHash==="report" && currentId ? "report" : (SCREENS.includes(startHash) && startHash!=="report" ? startHash : "home"), true);
 })();
