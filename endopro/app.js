@@ -460,7 +460,7 @@ function showPreview(){
       <div class="k">Date</div><div>${fmtDate(s.pt.date)}</div>
       <div class="k">MRN / ID</div><div>${esc(s.pt.mrn)||'\u2014'}</div>
       <div class="k">Facility</div><div>${esc(s.pt.facility)||'\u2014'}</div>
-      <div class="k">Referrer</div><div>${esc(s.pt.referrer)||'\u2014'}</div></div></div></div>
+      <div class="k">Referrer</div><div>${esc(s.pt.referrer)||'\u2014'}</div></div></div>
     <div class="${s.photos.length?'rpt-cols':''}"><div class="rpt-main">
     <h4>Indications</h4><div>${esc(inds)}</div>
     <h4>Sedation</h4><div>${esc(sedationText(s))}</div>
