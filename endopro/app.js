@@ -248,9 +248,9 @@ function render(){
     ${chipset(['None','Bleeding \u2014 controlled endoscopically','Perforation','Hypoxia \u2014 recovered','Other'],[s.complications],'setComp')}
     ${s.complications==='Other'?`<input type="text" style="margin-top:8px" placeholder="Describe" value="${esc(s.compOther)}" oninput="st().compOther=this.value">`:''}
     <label class="fl">Recommendations</label>
-    ${chipset(recs, s.recs, 'toggleRec')}
-    <label class="fl">Additional recommendations</label>
-    <textarea rows="4" placeholder="Type your own recommendations, one per line (press Enter for the next)" oninput="st().recOther=this.value">${esc(s.recOther)}</textarea>`);
+    <textarea rows="5" placeholder="One per line: press Enter for the next. They're numbered on the report." oninput="st().recOther=this.value">${esc(s.recOther)}</textarea>
+    <p class="hint" style="margin-top:8px">Quick picks (optional): tap to add</p>
+    ${chipset(recs, s.recs, 'toggleRec')}`);
 
   document.getElementById('formWrap').innerHTML = h;
 }
