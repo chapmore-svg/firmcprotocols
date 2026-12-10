@@ -494,9 +494,9 @@ function buildPDFAt(s, isC, lvl){
   // Fit-to-page levels: 0 = normal; each step is a little tighter (used only when a report would spill over)
   const LV = [
     {secTop:1.5, sec:9,   row:7,   fs:9.5, line:4.4, bl:4.6, reserve:0},
-    {secTop:1.2, sec:8.4, row:6.6, fs:9.5, line:4.3, bl:4.4, reserve:24},
-    {secTop:1,   sec:8,   row:6.3, fs:9.1, line:4.1, bl:4.2, reserve:24},
-    {secTop:0.8, sec:7.6, row:6,   fs:8.8, line:3.9, bl:4,   reserve:26},
+    {secTop:1.2, sec:8.4, row:6.6, fs:9.5, line:4.3, bl:4.4, reserve:0},
+    {secTop:1,   sec:8,   row:6.3, fs:9.1, line:4.1, bl:4.2, reserve:0},
+    {secTop:0.8, sec:7.6, row:6,   fs:8.8, line:3.9, bl:4,   reserve:0},
   ][lvl||0];   // the text column: full width, or the left column when photos sit beside it
   let y = 0;
 
@@ -697,18 +697,17 @@ function buildPDFAt(s, isC, lvl){
     }
   }
 
-  if(y + 24 > 278 && photoCol && !leftover.length && doc.getNumberOfPages()===photoCol.page && photoCol.bottom + 24 <= 278){
-    X = photoCol.px; TW = photoCol.pw; y = photoCol.bottom;      // room under the photos: sign there
-  }
-  needSpace(24);
-  y += 2;
+  // Signature: bottom-left corner of the last page, with the name and credentials, then the role, under the line.
+  // The text must end clear of it; if it doesn't, the fit-to-page step lays the report out a little tighter.
+  const SIG_LINE = 262, SIG_W = 82;
+  if(y > SIG_LINE - 12){ doc.addPage(); header(); }
   doc.setDrawColor(...C.dark); doc.setLineWidth(0.4);
-  doc.line(X, y+10, X+Math.min(72,TW), y+10);
-  { let sy = y+15;                       // name and role wrap neatly in a narrow column
+  doc.line(ML, SIG_LINE, ML+SIG_W, SIG_LINE);
+  { let sy = SIG_LINE + 5;
     doc.setFontSize(9.5); doc.setTextColor(...C.dark); doc.setFont('helvetica','bold');
-    doc.splitTextToSize(doctorSignName(), TW).forEach(l=>{ doc.text(l, X, sy); sy += 4.3; });
+    doc.splitTextToSize(doctorSignName(), SIG_W+20).forEach(l=>{ doc.text(l, ML, sy); sy += 4.3; });
     doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...C.grey);
-    doc.splitTextToSize(proSet().signRole, TW).forEach(l=>{ doc.text(l, X, sy+0.2); sy += 4; }); }
+    doc.splitTextToSize(proSet().signRole, SIG_W+20).forEach(l=>{ doc.text(l, ML, sy+0.2); sy += 4; }); }
 
   const total = doc.getNumberOfPages();
   for(let p=1;p<=total;p++){ doc.setPage(p); footer(p,total); }
