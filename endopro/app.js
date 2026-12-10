@@ -448,21 +448,23 @@ function showPreview(){
   const pvSign = `<div class="rpt-sign"><div class="rpt-line"></div><b>${esc(typeof doctorSignName==='function'?doctorSignName():'')}</b><span>${esc(ps.signRole||'')}</span></div>`;
   document.getElementById('previewWrap').innerHTML = `<div class="rpt">
     ${pvHead}
-    <h4>Patient</h4><div class="kv">
+    <div class="rpt-pt"><h4>Patient details</h4><div class="kv">
       <div class="k">Name</div><div>${esc(s.pt.name)||'\u2014'}</div>
       <div class="k">Age / Sex</div><div>${esc(s.pt.age)||'\u2014'} / ${esc(s.pt.sex)||'\u2014'}</div>
       <div class="k">Date</div><div>${fmtDate(s.pt.date)}</div>
       <div class="k">Referrer</div><div>${esc(s.pt.referrer)||'\u2014'}</div>
-      <div class="k">Email</div><div>${esc(s.pt.email)||'\u2014'}</div></div>
+      <div class="k">Email</div><div>${esc(s.pt.email)||'\u2014'}</div></div></div>
+    <div class="${s.photos.length?'rpt-cols':''}"><div class="rpt-main">
     <h4>Indications</h4><div>${esc(inds)}</div>
     <h4>Sedation</h4><div>${esc(sedationText(s))}</div>
     <h4>Procedure</h4>${extra}
     <h4>Findings</h4>${fh}
-    <h4>Diagnosis</h4><div style="white-space:pre-wrap">${esc(s.diagnosis||autoDiagnosis())}</div>
+    <h4>Diagnosis / Conclusion</h4><div class="rpt-dx">${esc(s.diagnosis||autoDiagnosis())}</div>
     <h4>Complications</h4><div>${esc(s.complications==='Other'?(s.compOther||'Other'):s.complications)}</div>
     <h4>Recommendations</h4><div>${recsAll.map((r,i)=>`${i+1}. ${esc(r)}`).join('<br>')||'\u2014'}</div>
-    ${s.photos.length?`<h4>Endoscopic images (${s.photos.length})</h4><div class="photo-grid">${s.photos.map(p=>`<div class="photo-cell"><img src="${p.data}"><div style="font-size:11.5px;padding:5px 8px">${esc(p.caption)}</div></div>`).join('')}</div>`:''}
-    ${pvSign}
+    ${pvSign}</div>
+    ${s.photos.length?`<div class="rpt-side"><h4>Endoscopic images</h4>${s.photos.map((p,i)=>`<div class="photo-cell"><img src="${p.data}"><div style="font-size:11.5px;padding:5px 8px;text-align:center">${esc(p.caption||('Image '+(i+1)))}</div></div>`).join('')}</div>`:''}
+    </div>
     <div class="rpt-foot"><span>${esc(s.pt.name||'')}${s.pt.name?' \u2022 ':''}${fmtDate(s.pt.date)}</span><span>Preview: the PDF lays this out on A4 pages</span></div>
   </div>`;
   document.getElementById('previewWrap').style.display='block';
@@ -482,6 +484,7 @@ function buildPDF(s, isC){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:'mm', format:'a4'});
   const W = MM.W, ML = MM.ML, CW = W - MM.ML - MM.MR;
+  let X = ML, TW = CW;   // the text column: full width, or the left column when photos sit beside it
   let y = 0;
 
   const title = isC ? 'COLONOSCOPY REPORT' : 'UPPER GI ENDOSCOPY REPORT';
@@ -500,46 +503,44 @@ function buildPDF(s, isC){
     y = 42;
   }
   function footer(pg, total){
-    doc.setDrawColor(...C.sky); doc.setLineWidth(0.3);
+    doc.setDrawColor(205,214,222); doc.setLineWidth(0.25);
     doc.line(ML, 283, W-MM.MR, 283);
     doc.setFontSize(8); doc.setTextColor(...C.grey); doc.setFont('helvetica','normal');
     doc.text((s.pt.name||'')+(s.pt.name?'  \u2022  ':'')+fmtDate(s.pt.date), ML, 288);
     doc.text('Page '+pg+' of '+total, W-MM.MR, 288, {align:'right'});
   }
-  function needSpace(h){ if(y+h > 278){ doc.addPage(); header(); } }
-  function section(t){
-    needSpace(13);
-    doc.setFillColor(...C.light);
-    doc.rect(ML, y, CW, 6.5, 'F');
-    doc.setDrawColor(...C.sky); doc.setLineWidth(0.4);
-    doc.line(ML, y+6.5, ML+CW, y+6.5);
+  function needSpace(h){ if(y+h > 278){ doc.addPage(); header(); X = ML; TW = CW; } }
+  function section(t, keep){
+    needSpace(13 + (keep||0));              // keep: room needed for what follows (no heading stranded at a page foot)
+    y += 1.5;
     doc.setTextColor(...C.dark); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
-    doc.text(t.toUpperCase(), ML+2.5, y+4.4);
-    y += 10;
+    doc.setCharSpace(0.35); doc.text(t.toUpperCase(), X, y+4); doc.setCharSpace(0);
+    doc.setFillColor(...C.sky); doc.rect(X, y+6, 12, 0.9, 'F');
+    y += 9;
   }
   function fieldRow(pairs){
-    needSpace(9);
-    const n = pairs.length, cw = CW/n;
+    needSpace(8);
+    if(TW < 140 && pairs.length > 1){ pairs.forEach(p=>fieldRow([p])); return; }   // narrow column: one item per line
+    const n = pairs.length, cw = TW/Math.max(n,2);   // 1 or 2 items: half-page columns, so rows line up; 3 items: thirds
+    const lw = n>2 ? 17 : 30;
     pairs.forEach((p,i)=>{
-      const x = ML + i*cw;
-      doc.setFillColor(...C.light);
-      doc.rect(x, y, cw*0.38, 7, 'F');
-      doc.setDrawColor(207,228,238); doc.rect(x, y, cw, 7);
-      doc.setTextColor(...C.dark); doc.setFont('helvetica','bold'); doc.setFontSize(7.6);
-      doc.text(String(p[0]).toUpperCase(), x+2, y+4.5, {maxWidth:cw*0.38-3});
+      const x = X + i*cw, vw = (n===1 ? TW : cw) - lw - 3;
+      doc.setTextColor(...C.grey); doc.setFont('helvetica','bold'); doc.setFontSize(7.4);
+      doc.text(String(p[0]).toUpperCase(), x, y+4.6, {maxWidth:lw-2});
       doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(20,44,58);
-      doc.text(String(p[1]||'\u2014'), x+cw*0.38+2, y+4.8, {maxWidth:cw*0.62-4});
+      doc.text(String(p[1]||'\u2014'), x+lw, y+4.8, {maxWidth:vw});
     });
+    doc.setDrawColor(228,234,240); doc.setLineWidth(0.2); doc.line(X, y+6.6, X+TW, y+6.6);
     y += 7;
   }
   function textBlock(txt, opts={}){
     doc.setFont('helvetica', opts.bold?'bold':'normal');
     doc.setFontSize(opts.size||9.5); doc.setTextColor(...(opts.color||[20,44,58]));
-    const lines = doc.splitTextToSize(String(txt), CW - (opts.indent||0));
+    const lines = doc.splitTextToSize(String(txt), TW - (opts.indent||0));
     lines.forEach(ln=>{
       needSpace(6);
-      doc.text(ln, ML+(opts.indent||0), y+3.4);
-      y += 4.6;
+      doc.text(ln, X+(opts.indent||0), y+3.4);
+      y += 4.4;
     });
     y += (opts.gap===undefined?1.5:opts.gap);
   }
@@ -549,38 +550,66 @@ function buildPDF(s, isC){
     const headTxt = head+':  ';
     const hw = doc.getTextWidth(headTxt);
     doc.setFont('helvetica','normal');
-    const lines = doc.splitTextToSize(rest, CW-6-hw);
+    const lines = doc.splitTextToSize(rest, TW-6-hw);
     needSpace(lines.length*4.6+2);
-    doc.setFillColor(...C.sky); doc.circle(ML+1.6, y+2.2, 0.9, 'F');
+    doc.setFillColor(...C.sky); doc.circle(X+1.6, y+2.2, 0.9, 'F');
     doc.setTextColor(20,44,58);
     doc.setFont('helvetica','bold');
-    doc.text(headTxt, ML+5, y+3.4);
+    doc.text(headTxt, X+5, y+3.4);
     doc.setFont('helvetica','normal');
     lines.forEach((ln,i)=>{
-      doc.text(ln, ML+5+(i===0?hw:0), y+3.4);
+      doc.text(ln, X+5+(i===0?hw:0), y+3.4);
       y += 4.6;
     });
     y += 0.8;
   }
   function numberLine(i, txt){
     doc.setFontSize(9.5);
-    const lines = doc.splitTextToSize(txt, CW-8);
+    const lines = doc.splitTextToSize(txt, TW-8);
     needSpace(lines.length*4.6+1);
     doc.setFont('helvetica','bold'); doc.setTextColor(...C.sky);
-    doc.text(i+'.', ML+1, y+3.4);
+    doc.text(i+'.', X+1, y+3.4);
     doc.setFont('helvetica','normal'); doc.setTextColor(20,44,58);
-    lines.forEach(ln=>{ doc.text(ln, ML+7, y+3.4); y += 4.6; });
+    lines.forEach(ln=>{ doc.text(ln, X+7, y+3.4); y += 4.6; });
     y += 0.6;
   }
 
   header();
+  let photoCol = null;   // {px, pw, bottom, page}: where the photo column ends, so the signature can go under it
 
-  section('Patient details');
-  fieldRow([['Name', s.pt.name],['MRN / ID', s.pt.mrn]]);
-  fieldRow([['Age', s.pt.age],['Sex', s.pt.sex],['Date', fmtDate(s.pt.date)]]);
-  fieldRow([['Referrer', s.pt.referrer],['Facility', s.pt.facility]]);
-  if(s.pt.instrument) fieldRow([['Instrument', s.pt.instrument]]);
-  y += 2;
+  { const rows = s.pt.instrument ? 4 : 3, y0 = y, bandH = 11 + rows*7 + 2;
+    doc.setFillColor(...C.light); doc.roundedRect(ML, y0, CW, bandH, 2, 2, 'F');
+    X = ML+5; TW = CW-10; y = y0 - 1;
+    section('Patient details');
+    fieldRow([['Name', s.pt.name],['MRN / ID', s.pt.mrn]]);
+    fieldRow([['Age / Sex', [s.pt.age, s.pt.sex].filter(Boolean).join(' / ')],['Date', fmtDate(s.pt.date)]]);
+    fieldRow([['Referrer', s.pt.referrer],['Facility', s.pt.facility]]);
+    if(s.pt.instrument) fieldRow([['Instrument', s.pt.instrument]]);
+    y = y0 + bandH + 3; X = ML; TW = CW; }
+
+  // Photos beside the text: written report on the left, images down the right
+  let leftover = s.photos.slice();
+  if(s.photos.length){
+    TW = Math.round(CW*0.6); const px = ML + TW + 7, pw = CW - TW - 7;
+    let py = y + 2;
+    doc.setTextColor(...C.dark); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+    doc.setCharSpace(0.35); doc.text('ENDOSCOPIC IMAGES', px, py+4); doc.setCharSpace(0);
+    doc.setFillColor(...C.sky); doc.rect(px, py+6, 12, 0.9, 'F');
+    py += 10;
+    leftover = [];
+    const fitN = Math.min(s.photos.length, 4), maxIH = Math.min(56, (276 - py)/fitN - 13);   // up to 4 photos beside the text
+    s.photos.forEach((p,i)=>{
+      const ar = p.w/p.h; let iw = pw-2, ih = iw/ar; if(ih > maxIH){ ih = maxIH; iw = ih*ar; }
+      const cellH = ih + 9;
+      if(leftover.length || py + cellH > 276){ leftover.push(p); return; }
+      doc.setDrawColor(222,230,236); doc.setLineWidth(0.25); doc.rect(px, py, pw, cellH);
+      doc.addImage(p.data,'JPEG', px+(pw-iw)/2, py+1, iw, ih);
+      doc.setFontSize(7.8); doc.setTextColor(...C.grey); doc.setFont('helvetica','normal');
+      doc.text(p.caption||('Image '+(i+1)), px+pw/2, py+ih+5.5, {align:'center', maxWidth:pw-4});
+      py += cellH + 4;
+    });
+    photoCol = {px, pw, bottom:py, page:doc.getNumberOfPages()};
+  }
 
   section('Indications');
   const inds = s.indications.concat(s.indOther?[s.indOther]:[]);
@@ -596,7 +625,7 @@ function buildPDF(s, isC){
     const bt = bbpsTotal(s);
     fieldRow([['BBPS', bt===null?'Not scored':bt+' / 9  (R'+s.bbps.R+'  T'+s.bbps.T+'  L'+s.bbps.L+')'],['DRE', s.dre]]);
     fieldRow([['Extent reached', s.extent + (s.ileum?' + terminal ileum':'')],['Withdrawal', s.withdrawal?s.withdrawal+' min':'\u2014']]);
-    fieldRow([['Retroflexion (rectum)', s.retro?'Performed':'Not performed'],['Ileal intubation', s.ileum?'Yes':'No']]);
+    fieldRow([['Retroflexion', s.retro?'Performed (rectum)':'Not performed'],['Ileal intubation', s.ileum?'Yes':'No']]);
   } else {
     fieldRow([['Extent reached', s.ogdExtent],['GE junction', s.gej?s.gej+' cm from the incisors':'\u2014']]);
     fieldRow([['J-manoeuvre', s.jman?'Performed':'Not performed'],['CLO test', s.clo]]);
@@ -614,7 +643,8 @@ function buildPDF(s, isC){
   y += 1;
 
   section('Diagnosis / Conclusion');
-  textBlock(s.diagnosis || autoDiagnosis());
+  { const y0 = y, pg = doc.getNumberOfPages(); textBlock(s.diagnosis || autoDiagnosis(), {indent:4, bold:true});
+    if(doc.getNumberOfPages()===pg){ doc.setFillColor(...C.sky); doc.rect(X, y0+0.4, 1.2, y-y0-2, 'F'); } }
   y += 1;
 
   section('Complications');
@@ -626,34 +656,39 @@ function buildPDF(s, isC){
   if(recsAll.length) recsAll.forEach((r,i)=> numberLine(i+1, r));
   else textBlock('\u2014');
 
-  if(s.photos.length){
-    section('Endoscopic images');
-    const cellW = (CW-6)/2, cellH = 52;
-    for(let i=0;i<s.photos.length;i+=2){
+  if(leftover.length){
+    X = ML; TW = CW;
+    const cellW = (CW-6)/2, cellH = 66;
+    section(leftover.length===s.photos.length ? 'Endoscopic images' : 'Endoscopic images (continued)', cellH+13);
+    for(let i=0;i<leftover.length;i+=2){
       needSpace(cellH+13);
       for(let j=0;j<2;j++){
-        const p = s.photos[i+j]; if(!p) break;
+        const p = leftover[i+j]; if(!p) break;
         const x = ML + j*(cellW+6);
         const ar = p.w/p.h;
         let iw = cellW-2, ih = iw/ar;
         if(ih>cellH-2){ ih = cellH-2; iw = ih*ar; }
-        doc.setDrawColor(207,228,238); doc.rect(x, y, cellW, cellH+8);
+        doc.setDrawColor(222,230,236); doc.setLineWidth(0.25); doc.rect(x, y, cellW, cellH+8);
         doc.addImage(p.data,'JPEG', x+(cellW-iw)/2, y+1+(cellH-2-ih)/2, iw, ih);
         doc.setFontSize(8); doc.setTextColor(...C.grey); doc.setFont('helvetica','normal');
-        doc.text(p.caption||('Image '+(i+j+1)), x+cellW/2, y+cellH+5, {align:'center', maxWidth:cellW-4});
+        doc.text(p.caption||('Image '+(s.photos.indexOf(p)+1)), x+cellW/2, y+cellH+5, {align:'center', maxWidth:cellW-4});
       }
       y += cellH+13;
     }
   }
 
-  needSpace(36);
-  y += 8;
+  if(y + 24 > 278 && photoCol && !leftover.length && doc.getNumberOfPages()===photoCol.page && photoCol.bottom + 24 <= 278){
+    X = photoCol.px; TW = photoCol.pw; y = photoCol.bottom;      // room under the photos: sign there
+  }
+  needSpace(24);
+  y += 2;
   doc.setDrawColor(...C.dark); doc.setLineWidth(0.4);
-  doc.line(ML, y+12, ML+72, y+12);
-  doc.setFontSize(9.5); doc.setTextColor(...C.dark); doc.setFont('helvetica','bold');
-  doc.text(doctorSignName(), ML, y+17);
-  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...C.grey);
-  doc.text(proSet().signRole, ML, y+21.5);
+  doc.line(X, y+10, X+Math.min(72,TW), y+10);
+  { let sy = y+15;                       // name and role wrap neatly in a narrow column
+    doc.setFontSize(9.5); doc.setTextColor(...C.dark); doc.setFont('helvetica','bold');
+    doc.splitTextToSize(doctorSignName(), TW).forEach(l=>{ doc.text(l, X, sy); sy += 4.3; });
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...C.grey);
+    doc.splitTextToSize(proSet().signRole, TW).forEach(l=>{ doc.text(l, X, sy+0.2); sy += 4; }); }
 
   const total = doc.getNumberOfPages();
   for(let p=1;p<=total;p++){ doc.setPage(p); footer(p,total); }
