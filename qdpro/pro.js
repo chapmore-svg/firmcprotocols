@@ -2,7 +2,7 @@
    folder), sharing, install and updates. The documents themselves (wording, layout, the PDF) are the
    original Quick Docs code in app.js. */
 
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.2";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -31,14 +31,19 @@ async function refreshDR(){
   $id("noLogo").hidden = !!LOGO;
   renderChips();
 }
+// Any picture, from anywhere the file browser reaches (Drive, USB, device); read by its contents.
+function readPicture(f){
+  const viaReader = ()=> new Promise((res,rej)=>{ const r = new FileReader();
+    r.onload = e=>{ const im = new Image(); im.onload = ()=>res(im); im.onerror = rej; im.src = e.target.result; }; r.onerror = rej; r.readAsDataURL(f); });
+  return (window.createImageBitmap ? createImageBitmap(f) : Promise.reject()).catch(viaReader);
+}
 function shrinkImage(file, max, cb){
-  const fr = new FileReader();
-  fr.onload = ()=>{ const img = new Image(); img.onload = ()=>{
+  readPicture(file).then(img=>{
     const sc = Math.min(1, max/Math.max(img.width, img.height)), c = document.createElement("canvas");
     c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
-    cb(c.toDataURL("image/png")); }; img.src = fr.result; };
-  fr.readAsDataURL(file);
+    cb(c.toDataURL("image/png"));
+  }).catch(()=>toast(`${file.name} isn't a picture this device can open. Choose a PNG or JPG logo.`, 5000));
 }
 $id("logoIn").addEventListener("change", e=>{
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;

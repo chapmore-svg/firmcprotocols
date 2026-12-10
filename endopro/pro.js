@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.4.4";
+const APP_VERSION = "1.4.5";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -30,17 +30,21 @@ async function loadLogo(){
   LOGO = custom ? await imgInfo(custom) : null;
   document.querySelectorAll("#heroLogo,#logoPreview").forEach(im=>{ im.hidden = !LOGO; if(LOGO) im.src = LOGO.data; });
 }
+// Any picture, from anywhere the file browser reaches (Drive, USB, device); read by its contents.
+function readPicture(f){
+  const viaReader = ()=> new Promise((res,rej)=>{ const r = new FileReader();
+    r.onload = e=>{ const im = new Image(); im.onload = ()=>res(im); im.onerror = rej; im.src = e.target.result; }; r.onerror = rej; r.readAsDataURL(f); });
+  return (window.createImageBitmap ? createImageBitmap(f) : Promise.reject()).catch(viaReader);
+}
 $id("logoIn").addEventListener("change", e=>{
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
-  const fr = new FileReader();
-  fr.onload = ()=>{ const img = new Image(); img.onload = ()=>{
-      const sc = Math.min(1, 800/Math.max(img.width, img.height)), c = document.createElement("canvas");
-      c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
-      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
-      try{ localStorage.setItem("endo.logo", c.toDataURL("image/png")); }catch(_){ toast("That logo is too large. Try a smaller image."); return; }
-      loadLogo(); toast("Logo updated ✓");
-    }; img.src = fr.result; };
-  fr.readAsDataURL(f);
+  readPicture(f).then(img=>{
+    const sc = Math.min(1, 800/Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+    try{ localStorage.setItem("endo.logo", c.toDataURL("image/png")); }catch(_){ toast("That logo is too large. Try a smaller image."); return; }
+    loadLogo(); toast("Logo updated ✓");
+  }).catch(()=>toast(`${f.name} isn't a picture this device can open. Choose a PNG or JPG logo.`, 5000));
 });
 $id("logoReset").addEventListener("click", ()=>{ try{ localStorage.removeItem("endo.logo"); }catch(_){} loadLogo(); toast("Logo removed"); });
 
