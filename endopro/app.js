@@ -480,11 +480,18 @@ const C = {sky:[0,150,199], light:[232,244,248], dark:[0,53,84], grey:[91,122,13
 /* Email: replaced by Share the report in pro.js */
 
 /* makePDF() — saving the PDF — is in pro.js */
-function buildPDF(s, isC){
+function buildPDFAt(s, isC, lvl){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:'mm', format:'a4'});
   const W = MM.W, ML = MM.ML, CW = W - MM.ML - MM.MR;
-  let X = ML, TW = CW;   // the text column: full width, or the left column when photos sit beside it
+  let X = ML, TW = CW;
+  // Fit-to-page levels: 0 = normal; each step is a little tighter (used only when a report would spill over)
+  const LV = [
+    {secTop:1.5, sec:9,   row:7,   fs:9.5, line:4.4, bl:4.6, reserve:0},
+    {secTop:1.2, sec:8.4, row:6.6, fs:9.5, line:4.3, bl:4.4, reserve:24},
+    {secTop:1,   sec:8,   row:6.3, fs:9.1, line:4.1, bl:4.2, reserve:24},
+    {secTop:0.8, sec:7.6, row:6,   fs:8.8, line:3.9, bl:4,   reserve:26},
+  ][lvl||0];   // the text column: full width, or the left column when photos sit beside it
   let y = 0;
 
   const title = isC ? 'COLONOSCOPY REPORT' : 'UPPER GI ENDOSCOPY REPORT';
@@ -512,11 +519,11 @@ function buildPDF(s, isC){
   function needSpace(h){ if(y+h > 278){ doc.addPage(); header(); X = ML; TW = CW; } }
   function section(t, keep){
     needSpace(13 + (keep||0));              // keep: room needed for what follows (no heading stranded at a page foot)
-    y += 1.5;
+    y += LV.secTop;
     doc.setTextColor(...C.dark); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
     doc.setCharSpace(0.35); doc.text(t.toUpperCase(), X, y+4); doc.setCharSpace(0);
     doc.setFillColor(...C.sky); doc.rect(X, y+6, 12, 0.9, 'F');
-    y += 9;
+    y += LV.sec;
   }
   function fieldRow(pairs){
     needSpace(8);
@@ -530,28 +537,28 @@ function buildPDF(s, isC){
       doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(20,44,58);
       doc.text(String(p[1]||'\u2014'), x+lw, y+4.8, {maxWidth:vw});
     });
-    doc.setDrawColor(228,234,240); doc.setLineWidth(0.2); doc.line(X, y+6.6, X+TW, y+6.6);
-    y += 7;
+    doc.setDrawColor(228,234,240); doc.setLineWidth(0.2); doc.line(X, y+LV.row-0.4, X+TW, y+LV.row-0.4);
+    y += LV.row;
   }
   function textBlock(txt, opts={}){
     doc.setFont('helvetica', opts.bold?'bold':'normal');
-    doc.setFontSize(opts.size||9.5); doc.setTextColor(...(opts.color||[20,44,58]));
+    doc.setFontSize(opts.size||LV.fs); doc.setTextColor(...(opts.color||[20,44,58]));
     const lines = doc.splitTextToSize(String(txt), TW - (opts.indent||0));
     lines.forEach(ln=>{
       needSpace(6);
       doc.text(ln, X+(opts.indent||0), y+3.4);
-      y += 4.4;
+      y += LV.line;
     });
     y += (opts.gap===undefined?1.5:opts.gap);
   }
   function bulletLine(head, rest){
-    doc.setFontSize(9.5);
+    doc.setFontSize(LV.fs);
     doc.setFont('helvetica','bold');
     const headTxt = head+':  ';
     const hw = doc.getTextWidth(headTxt);
     doc.setFont('helvetica','normal');
     const lines = doc.splitTextToSize(rest, TW-6-hw);
-    needSpace(lines.length*4.6+2);
+    needSpace(lines.length*LV.bl+2);
     doc.setFillColor(...C.sky); doc.circle(X+1.6, y+2.2, 0.9, 'F');
     doc.setTextColor(20,44,58);
     doc.setFont('helvetica','bold');
@@ -559,18 +566,18 @@ function buildPDF(s, isC){
     doc.setFont('helvetica','normal');
     lines.forEach((ln,i)=>{
       doc.text(ln, X+5+(i===0?hw:0), y+3.4);
-      y += 4.6;
+      y += LV.bl;
     });
     y += 0.8;
   }
   function numberLine(i, txt){
-    doc.setFontSize(9.5);
+    doc.setFontSize(LV.fs);
     const lines = doc.splitTextToSize(txt, TW-8);
-    needSpace(lines.length*4.6+1);
+    needSpace(lines.length*LV.bl+1);
     doc.setFont('helvetica','bold'); doc.setTextColor(...C.sky);
     doc.text(i+'.', X+1, y+3.4);
     doc.setFont('helvetica','normal'); doc.setTextColor(20,44,58);
-    lines.forEach(ln=>{ doc.text(ln, X+7, y+3.4); y += 4.6; });
+    lines.forEach(ln=>{ doc.text(ln, X+7, y+3.4); y += LV.bl; });
     y += 0.6;
   }
 
@@ -597,7 +604,7 @@ function buildPDF(s, isC){
     doc.setFillColor(...C.sky); doc.rect(px, py+6, 12, 0.9, 'F');
     py += 10;
     leftover = [];
-    const fitN = Math.min(s.photos.length, 4), maxIH = Math.min(56, (276 - py)/fitN - 13);   // up to 4 photos beside the text
+    const fitN = Math.min(s.photos.length, 4), maxIH = Math.min(56, (276 - LV.reserve - py)/fitN - 13);   // up to 4 photos beside the text
     s.photos.forEach((p,i)=>{
       const ar = p.w/p.h; let iw = pw-2, ih = iw/ar; if(ih > maxIH){ ih = maxIH; iw = ih*ar; }
       const cellH = ih + 9;
@@ -697,6 +704,18 @@ function buildPDF(s, isC){
   return {doc, name:`${isC?'Colonoscopy':'OGD'}_${nm}_${(s.pt.date||'').replace(/-/g,'')}.pdf`};
 }
 function recLines(t){ return String(t||'').split(/\n+/).map(x=>x.replace(/^\s*(\d+[.)]|[-\u2022*])\s*/,'').trim()).filter(Boolean); }
+// Build the report, tightening the layout a step at a time only if it would spill onto an extra page
+// (e.g. the signature alone on page 2). Normal reports are unchanged.
+function buildPDF(s, isC){
+  const target = s.photos.length > 4 ? 2 : 1;
+  let first = null;
+  for(let lvl=0; lvl<=3; lvl++){
+    const r = buildPDFAt(s, isC, lvl);
+    if(!first) first = r;
+    if(r.doc.getNumberOfPages() <= target) return r;
+  }
+  return first;   // a genuinely long report: keep the normal layout over several pages
+}
 function fmtDate(d){
   if(!d) return '';
   const [Y,M,D] = d.split('-');
