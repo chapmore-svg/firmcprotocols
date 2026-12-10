@@ -7706,8 +7706,8 @@
    },
    ref:'Rutherford RB et al. Recommended standards for reports dealing with lower extremity ischemia: revised version. <i>J Vasc Surg</i> 1997;26:517–38. Björck M et al. ESVS 2020 Guidelines on acute limb ischaemia. <i>Eur J Vasc Endovasc Surg</i> 2020;59:173–218.'},
 
-  {id:'fontaine',group:'Trauma',trauma:true,icon:'🦵',title:'Fontaine Classification',
-   sub:'Chronic limb ischaemia (PAD) · stages I – IV',protos:['limbischaemia','footemerg'],
+  {id:'fontaine',group:'Diabetic foot & chronic limb ischaemia',after:'footemerg',icon:'🦶',title:'Fontaine Classification',
+   sub:'Chronic limb ischaemia (PAD) · stages I – IV',protos:['footemerg','limbischaemia'],
    intro:'For <b>chronic</b> peripheral arterial disease. For a sudden cold, painful limb use the Rutherford acute limb ischaemia classes in the Acute Limb Ischaemia protocol.',
    fields:[
     {t:'r',k:'st',label:'Stage',opts:[
@@ -7890,6 +7890,11 @@
       });
       tm.insertAdjacentHTML('beforeend',th);
     }
+    // Scores that belong beside a protocol card (e.g. Fontaine next to Infected Diabetic Foot)
+    CALCS.filter(function(c){return c.after;}).forEach(function(c){
+      var ref=document.querySelector('.tab-panel:not(#tab-scores) .proto-card[data-go="'+c.after+'"]');
+      if(ref)ref.insertAdjacentHTML('afterend','<div class="proto-card" data-go="calc-'+c.id+'"><div class="proto-ic">'+c.icon+'</div><div class="proto-meta"><h2>'+esc(c.title)+' <span class="ptag">Score</span></h2><span>'+esc(c.sub)+'</span></div><div class="proto-arrow">›</div></div>');
+    });
     var anchor=document.getElementById('calc-anchor');
     CALCS.forEach(function(c){anchor.parentNode.insertBefore(buildCalcView(c),anchor);});
 
@@ -8035,7 +8040,7 @@
   route();setMH();
 
   // ════════ PRO: install, offline & updates ════════
-  var APP_VERSION="1.1.0";
+  var APP_VERSION="1.1.1";
   document.querySelectorAll('.appver').forEach(function(e){e.textContent=APP_VERSION;});
   function toast(msg,ms){var t=document.getElementById('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(function(){t.hidden=true;},ms||3000);}
   var UA=navigator.userAgent;
