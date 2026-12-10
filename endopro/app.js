@@ -735,13 +735,43 @@ function recLines(t){ return String(t||'').split(/\n+/).map(x=>x.replace(/^\s*(\
 // (e.g. the signature alone on page 2). Normal reports are unchanged.
 function buildPDF(s, isC){
   const target = s.photos.length > 4 ? 2 : 1;
-  let first = null;
+  let first = null, out = null;
   for(let lvl=0; lvl<=3; lvl++){
     const r = buildPDFAt(s, isC, lvl);
     if(!first) first = r;
-    if(r.doc.getNumberOfPages() <= target) return r;
+    if(r.doc.getNumberOfPages() <= target){ out = r; break; }
   }
-  return first;   // a genuinely long report: keep the normal layout over several pages
+  out = out || first;   // a genuinely long report: keep the normal layout over several pages
+  embedReport(out.doc, s, isC);
+  return out;
+}
+// The PDF carries the report itself (everything but the photo pixels, which are the PDF's own pictures),
+// so "Open previous report" can rebuild the report from the PDF on any device.
+function embedReport(doc, s, isC){
+  try{
+    const lite = Object.assign({}, s, {photos:(s.photos||[]).map(p=>({caption:p.caption||'', w:p.w, h:p.h}))});
+    const json = JSON.stringify({app:'endopro', v:1, id:(typeof currentId!=='undefined'?currentId:null), proc:isC?'colo':'ogd', s:lite});
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    doc.setProperties({title:(isC?'Colonoscopy':'Upper GI endoscopy')+' report'+(s.pt.name?' \u2013 '+s.pt.name:''), creator:'Endo Report Pro', keywords:'ENDOPRO1:'+b64});
+  }catch(_){}
+}
+// Read the report back out of a PDF made by this app: details from the PDF's keywords, photos from its JPEG pictures.
+function reportFromPdf(buf){
+  const bytes = new Uint8Array(buf); let txt = '';
+  for(let i=0;i<bytes.length;i+=65536) txt += String.fromCharCode.apply(null, bytes.subarray(i, i+65536));
+  const m = txt.match(/ENDOPRO1:([A-Za-z0-9+\/=]+)/); if(!m) return null;
+  let d; try{ d = JSON.parse(decodeURIComponent(escape(atob(m[1])))); }catch(_){ return null; }
+  const pics = []; const re = /\/Subtype \/Image[^]*?\/Filter \/DCTDecode[^]*?stream\r?\n/g; let k;
+  while((k = re.exec(txt))){
+    const head = txt.slice(Math.max(0, k.index-400), re.lastIndex), len = +((head.match(/\/Length (\d+)/g)||[]).pop()||'').replace(/\D/g,'');
+    if(!len) continue;
+    const start = re.lastIndex, jpg = bytes.subarray(start, start+len);
+    let bin = ''; for(let i=0;i<jpg.length;i+=65536) bin += String.fromCharCode.apply(null, jpg.subarray(i, i+65536));
+    pics.push('data:image/jpeg;base64,' + btoa(bin));
+    re.lastIndex = start + len;
+  }
+  d.s.photos = (d.s.photos||[]).map((p,i)=> pics[i] ? Object.assign({}, p, {data:pics[i]}) : null).filter(Boolean);
+  return d;
 }
 function fmtDate(d){
   if(!d) return '';

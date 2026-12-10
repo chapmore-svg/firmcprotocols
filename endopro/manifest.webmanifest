@@ -60,7 +60,8 @@
             "application/json",
             ".json",
             "application/octet-stream",
-            "text/plain"
+            "text/plain",
+            "application/pdf"
           ]
         }
       ]

@@ -45,6 +45,8 @@
       <button class="btn-hero tap" onclick="newReport('ogd')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New upper GI (OGD)</button>
     </div>
+    <button class="btn-hero-open tap" onclick="document.getElementById('reportFileIn').click()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Open previous report</button>
   </div>
 
   <div class="setup-card" id="setup-card" hidden>
@@ -56,7 +58,8 @@
   <div class="card recent">
     <div class="recent-h"><h2>Recent reports</h2><span class="fine" id="recentNote"></span></div>
     <button class="btn ghost tap load-report" onclick="document.getElementById('reportFileIn').click()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m0 0l-2.5-2.5M12 16l2.5-2.5"/></svg> Load a report file (from Drive or another device)</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m0 0l-2.5-2.5M12 16l2.5-2.5"/></svg> Open previous report (PDF or report file)</button>
+    <p class="fine" style="text-align:left;margin:-4px 0 10px;">Opens a file picker: choose the report's PDF or report file from Drive, a USB drive, a network drive (NAS) or this device, and carry on editing.</p>
     <input type="file" id="reportFileIn" hidden onchange="loadReportFile(this)">
     <div id="recentList"></div>
   </div>

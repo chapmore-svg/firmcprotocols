@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.4.2";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -340,14 +340,20 @@ function loadReportFile(input){
   const fr = new FileReader();
   fr.onerror = ()=>toast("Couldn't open that file. If it's in Drive, check it has finished downloading.", 5000);
   fr.onload = async ()=>{
-    let d = null; try{ d = JSON.parse(String(fr.result).replace(/^\uFEFF/,"")); }catch(_){}
+    const buf = fr.result, head = new TextDecoder().decode(new Uint8Array(buf).subarray(0, 5));
+    if(head==="%PDF-"){                                   // a PDF made by the app
+      const d = reportFromPdf(buf);
+      if(!d){ await choose("This PDF can't be reopened", `<p><b>${esc(f.name)}</b> is a PDF without the report details inside it. PDFs saved with Endo Report Pro <b>version 1.4.2 or later</b> can be reopened. For an older report, open its <b>report file</b> instead, or save its PDF again on the device where it was made.</p>`, [{label:"OK", value:true, primary:true}]); return; }
+      await importReport(d, f.name); return;
+    }
+    let d = null; try{ d = JSON.parse(new TextDecoder().decode(new Uint8Array(buf)).replace(/^\uFEFF/,"")); }catch(_){}
     await importReport(d, f.name);
   };
-  fr.readAsText(f);
+  fr.readAsArrayBuffer(f);
 }
 async function importReport(d, fname){
     if(!d || d.app!=="endopro" || !d.s || !d.proc){
-      await choose("That isn't a report file", `<p><b>${esc(fname)}</b> isn't an Endo Report Pro report file. Choose the file made by <b>Save report file</b>; its name ends in <b>(Endo report file).json</b>.</p>`, [{label:"OK", value:true, primary:true}]);
+      await choose("That isn't a report", `<p><b>${esc(fname)}</b> isn't an Endo Report Pro report. Choose the report's <b>PDF</b> (saved with version 1.4.2 or later) or its <b>report file</b> (name ending in <b>(Endo report file).json</b>).</p>`, [{label:"OK", value:true, primary:true}]);
       return false;
     }
     let id = d.id || newId();
@@ -371,7 +377,10 @@ async function handleIncoming(){
   const isImg = it => /^image\//.test(it.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(it.name);
   const imgs = items.filter(isImg), others = items.filter(it=>!isImg(it));
   for(const it of others){                          // report files
-    let d = null; try{ d = JSON.parse((await it.blob.text()).replace(/^\uFEFF/,"")); }catch(_){}
+    let d = null;
+    const buf = await it.blob.arrayBuffer();
+    if(new TextDecoder().decode(new Uint8Array(buf).subarray(0,5))==="%PDF-") d = reportFromPdf(buf);
+    else { try{ d = JSON.parse(new TextDecoder().decode(new Uint8Array(buf)).replace(/^\uFEFF/,"")); }catch(_){} }
     if(d && d.app==="endopro"){ await importReport(d, it.name); }
     else toast(`${it.name} isn't a picture or a report file, so it wasn't added`, 5000);
   }
