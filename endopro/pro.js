@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.4.2";
+const APP_VERSION = "1.4.3";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -342,7 +342,12 @@ function loadReportFile(input){
   fr.onload = async ()=>{
     const buf = fr.result, head = new TextDecoder().decode(new Uint8Array(buf).subarray(0, 5));
     if(head==="%PDF-"){                                   // a PDF made by the app
-      const d = reportFromPdf(buf);
+      const d = reportFromPdf(buf) || legacyReportFromPdf(buf);
+      if(d && d.legacy){
+        const go = await choose("Rebuilt from an older PDF", `<p><b>${esc(f.name)}</b> was saved before reports were stored inside the PDF, so the app has rebuilt it from the PDF's text and pictures.</p><p>The patient details, procedure details, diagnosis, recommendations and <b>${d.s.photos.length} photo${d.s.photos.length===1?"":"s"}</b> come back as they were. Findings come back as typed findings, and the sedation as it was printed. Please check the report before saving it again.</p>`,
+          [{label:"Open the report", value:true, primary:true},{label:"Cancel", value:false, ghost:true}]);
+        if(!go) return;
+      }
       if(!d){ await choose("This PDF can't be reopened", `<p><b>${esc(f.name)}</b> is a PDF without the report details inside it. PDFs saved with Endo Report Pro <b>version 1.4.2 or later</b> can be reopened. For an older report, open its <b>report file</b> instead, or save its PDF again on the device where it was made.</p>`, [{label:"OK", value:true, primary:true}]); return; }
       await importReport(d, f.name); return;
     }

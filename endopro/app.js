@@ -755,6 +755,99 @@ function embedReport(doc, s, isC){
     doc.setProperties({title:(isC?'Colonoscopy':'Upper GI endoscopy')+' report'+(s.pt.name?' \u2013 '+s.pt.name:''), creator:'Endo Report Pro', keywords:'ENDOPRO1:'+b64});
   }catch(_){}
 }
+// Rebuild a report from an OLDER PDF made by this app (before the details were stored inside it):
+// read its text in order (headings, labels, values) and take the photos from its pictures.
+function legacyReportFromPdf(buf){
+  const bytes = new Uint8Array(buf); let raw = '';
+  for(let i=0;i<bytes.length;i+=65536) raw += String.fromCharCode.apply(null, bytes.subarray(i, i+65536));
+  if(!/Endo Report Pro|ENDOSCOPY REPORT|COLONOSCOPY REPORT/.test(raw)) return null;
+  const W1252 = {'\x95':'•','\x97':'—','\x96':'–','\x91':'‘','\x92':'’','\x93':'“','\x94':'”','\x85':'…'};
+  const toks = []; const re = /\(((?:\\.|[^\\)])*)\)\s*Tj/g; let m;
+  while((m = re.exec(raw))){
+    const t = m[1].replace(/\\([()\\])/g,'$1').replace(/[\x85\x91-\x97]/g, c=>W1252[c]||c).replace(/\s+/g,' ').trim();
+    if(t) toks.push(t);
+  }
+  if(!toks.length) return null;
+  const isC = /COLONOSCOPY REPORT/.test(toks[0]) || toks.some(t=>t==='COLONOSCOPY REPORT');
+  const p = isC ? 'colo' : 'ogd', s = freshState(p);
+  const docName = ((toks[1]||'').split('•')[0]||'').trim();
+  const HEAD = {'PATIENT DETAILS':'pt','INDICATIONS':'ind','SEDATION & MONITORING':'sed','PROCEDURE DETAIL':'proc','PREPARATION & EXTENT':'proc',
+    'FINDINGS':'find','DIAGNOSIS / CONCLUSION':'dx','COMPLICATIONS':'comp','RECOMMENDATIONS':'rec','ENDOSCOPIC IMAGES':'img','ENDOSCOPIC IMAGES (CONTINUED)':'img'};
+  const LABELS = ['NAME','MRN / ID','AGE / SEX','AGE','SEX','DATE','REFERRER','FACILITY','INSTRUMENT','EXTENT REACHED','GE JUNCTION','J-MANOEUVRE','CLO TEST',
+    'BBPS','DRE','WITHDRAWAL','RETROFLEXION','RETROFLEXION (RECTUM)','ILEAL INTUBATION'];
+  const isNoise = t => t==='UPPER GI ENDOSCOPY REPORT' || t==='COLONOSCOPY REPORT' || /^Page \d+ of \d+$/.test(t) || t===toks[1] || t===toks[2]
+                    || /•\s*\d{2}\/\d{2}\/\d{4}$/.test(t);
+  const field = {}, bag = {ind:[], sed:[], find:[], dx:[], comp:[], rec:[], img:[]};
+  let sec = 'pt';
+  for(let i=3;i<toks.length;i++){
+    const t = toks[i];
+    if(HEAD[t]){ sec = HEAD[t]; continue; }
+    if(isNoise(t)) continue;
+    if(docName && t.startsWith(docName)){ i++; continue; }          // the signature (name, then role)
+    if(LABELS.includes(t) && i+1<toks.length && !HEAD[toks[i+1]]){ field[t] = toks[++i]; continue; }
+    if(bag[sec]) bag[sec].push(t);
+  }
+  const v = k => { const x = field[k]; return (!x || x==='—') ? '' : x; };
+  s.pt.name = v('NAME'); s.pt.mrn = v('MRN / ID'); s.pt.referrer = v('REFERRER'); s.pt.facility = v('FACILITY'); s.pt.instrument = v('INSTRUMENT');
+  if(v('AGE / SEX')){ const [a,b] = v('AGE / SEX').split('/').map(x=>x.trim()); s.pt.age = a||''; s.pt.sex = b||''; } else { s.pt.age = v('AGE'); s.pt.sex = v('SEX'); }
+  const dm = v('DATE').match(/(\d{2})\/(\d{2})\/(\d{4})/); if(dm) s.pt.date = `${dm[3]}-${dm[2]}-${dm[1]}`;
+  // indications: known ones become chips, the rest goes in "other"
+  const indList = isC ? IND_COLO : IND_OGD;
+  bag.ind.join(' ').replace(/\.$/,'').split(/;\s*/).map(x=>x.trim()).filter(x=>x && x!=='—').forEach(x=>{
+    const hit = indList.find(k=>k.toLowerCase()===x.toLowerCase()); if(hit) s.indications.push(hit); else s.indOther = s.indOther ? s.indOther+'; '+x : x; });
+  // sedation doses and tolerance
+  const sed = bag.sed.join(' ');
+  SEDS.forEach(d=>{ if(d.step===0){ if(sed.includes(d.n)) s.sedation[d.k] = 1; return; }
+    const mm = sed.match(new RegExp(d.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+([\\d.]+)')); if(mm) s.sedation[d.k] = +mm[1]; });
+  const tol = sed.match(/Tolerance:\s*(\w+)/i); if(tol) s.tolerance = tol[1][0].toUpperCase()+tol[1].slice(1).toLowerCase();
+  // procedure details
+  if(isC){
+    if(v('EXTENT REACHED')){ s.extent = v('EXTENT REACHED').replace(/\s*\+\s*terminal ileum$/i,''); s.ileum = /terminal ileum/i.test(v('EXTENT REACHED')); }
+    if(v('ILEAL INTUBATION')) s.ileum = /yes/i.test(v('ILEAL INTUBATION'));
+    const r = v('RETROFLEXION')||v('RETROFLEXION (RECTUM)'); if(r) s.retro = /performed/i.test(r) && !/not/i.test(r);
+    if(v('DRE')) s.dre = v('DRE'); const w = v('WITHDRAWAL').match(/[\d.]+/); if(w) s.withdrawal = w[0];
+    const bb = v('BBPS').match(/R(\d)\s+T(\d)\s+L(\d)/); if(bb) s.bbps = {R:+bb[1], T:+bb[2], L:+bb[3]};
+  } else {
+    if(v('EXTENT REACHED')) s.ogdExtent = v('EXTENT REACHED');
+    const g = v('GE JUNCTION').match(/[\d.]+/); if(g) s.gej = g[0];
+    if(v('J-MANOEUVRE')) s.jman = !/not/i.test(v('J-MANOEUVRE'));
+    if(v('CLO TEST')) s.clo = v('CLO TEST');
+  }
+  // findings: "Segment:" then "Finding — details" (kept as typed findings in that segment)
+  // each finding starts with "Segment:"; lines without it are the same finding wrapped onto the next line
+  const segs = isC ? COLO_SEGS : OGD_SEGS, items = [];
+  bag.find.forEach(t=>{
+    if(/^All other examined segments|^No abnormality detected/.test(t)) return;
+    const sm = t.match(/^(.+?):\s*(.*)$/);
+    if(sm && segs.includes(sm[1].trim())) items.push({seg:sm[1].trim(), text:sm[2].trim()});
+    else if(items.length) items[items.length-1].text = (items[items.length-1].text+' '+t).trim();
+  });
+  items.forEach(({seg,text})=>{
+    if(!text) return;
+    const [ft, ...rest] = text.split(' — '); const det = rest.join(' — ').trim();
+    (s.findings[seg] = s.findings[seg]||[]).push({t:ft.trim(), v:{d: det==='noted' ? '' : det}, custom:true});
+  });
+  s.diagnosis = bag.dx.join(/^\d+\./.test(bag.dx[0]||'') ? '\n' : ' ').trim();
+  const comp = bag.comp.join(' ').replace(/\.$/,'').trim();
+  if(comp && comp!=='None'){ s.complications = 'Other'; s.compOther = comp; }
+  // recommendations: "1." then the text
+  const recs = []; bag.rec.forEach(t=>{ if(/^\d+\.$/.test(t)) recs.push(''); else if(recs.length) recs[recs.length-1] = (recs[recs.length-1]+' '+t).trim(); else recs.push(t); });
+  s.recs = []; s.recOther = recs.filter(Boolean).join('\n');
+  // photos from the PDF's pictures, with their captions
+  const pics = []; const ire = /\/Subtype \/Image[^]*?\/Filter \/DCTDecode[^]*?stream\r?\n/g; let k;
+  while((k = ire.exec(raw))){
+    const head = raw.slice(Math.max(0, k.index-400), ire.lastIndex), len = +((head.match(/\/Length (\d+)/g)||[]).pop()||'').replace(/\D/g,'');
+    const wm = head.match(/\/Width (\d+)/), hm = head.match(/\/Height (\d+)/);
+    if(!len) continue;
+    const start = ire.lastIndex, jpg = bytes.subarray(start, start+len);
+    let bin = ''; for(let i=0;i<jpg.length;i+=65536) bin += String.fromCharCode.apply(null, jpg.subarray(i, i+65536));
+    pics.push({data:'data:image/jpeg;base64,'+btoa(bin), w:wm?+wm[1]:1000, h:hm?+hm[1]:800});
+    ire.lastIndex = start + len;
+  }
+  const caps = bag.img.filter(t=>!/^Image \d+$/.test(t));
+  s.photos = pics.map((ph,i)=>({data:ph.data, caption:caps[i]||'', w:ph.w, h:ph.h}));
+  return {app:'endopro', v:1, id:null, proc:p, s, legacy:true};
+}
 // Read the report back out of a PDF made by this app: details from the PDF's keywords, photos from its JPEG pictures.
 function reportFromPdf(buf){
   const bytes = new Uint8Array(buf); let txt = '';
