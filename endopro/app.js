@@ -250,7 +250,7 @@ function render(){
     <label class="fl">Recommendations</label>
     ${chipset(recs, s.recs, 'toggleRec')}
     <label class="fl">Additional recommendations</label>
-    <input type="text" value="${esc(s.recOther)}" oninput="st().recOther=this.value">`);
+    <textarea rows="4" placeholder="Type your own recommendations, one per line (press Enter for the next)" oninput="st().recOther=this.value">${esc(s.recOther)}</textarea>`);
 
   document.getElementById('formWrap').innerHTML = h;
 }
@@ -439,7 +439,7 @@ function showPreview(){
   const fh = lines.length ? lines.map(l=>`<div style="margin-bottom:4px"><b>${l.seg}:</b> ${esc(l.t)} \u2014 ${esc(l.txt)}</div>`).join('')
       + `<div style="color:var(--muted);font-size:12px;margin-top:6px">All other examined segments normal to the extent reached.</div>`
     : '<div>No abnormality detected. Examined mucosa normal throughout.</div>';
-  const recsAll = s.recs.concat(s.recOther?[s.recOther]:[]);
+  const recsAll = s.recs.concat(recLines(s.recOther));
   // header and signature as on the PDF: logo, report title, your name + qualifications, title
   const lg = (typeof logoForPdf==='function') ? logoForPdf() : null, ps = (typeof proSet==='function') ? proSet() : {};
   const pvHead = `<div class="rpt-head">${lg?`<img class="rpt-logo" src="${lg.data}" alt="">`:'<span></span>'}
@@ -622,7 +622,7 @@ function buildPDF(s, isC){
   y += 1;
 
   section('Recommendations');
-  const recsAll = s.recs.concat(s.recOther?[s.recOther]:[]);
+  const recsAll = s.recs.concat(recLines(s.recOther));
   if(recsAll.length) recsAll.forEach((r,i)=> numberLine(i+1, r));
   else textBlock('\u2014');
 
@@ -661,6 +661,7 @@ function buildPDF(s, isC){
   const nm = (s.pt.name||'Patient').trim().replace(/\s+/g,'_');
   return {doc, name:`${isC?'Colonoscopy':'OGD'}_${nm}_${(s.pt.date||'').replace(/-/g,'')}.pdf`};
 }
+function recLines(t){ return String(t||'').split(/\n+/).map(x=>x.replace(/^\s*(\d+[.)]|[-\u2022*])\s*/,'').trim()).filter(Boolean); }
 function fmtDate(d){
   if(!d) return '';
   const [Y,M,D] = d.split('-');
