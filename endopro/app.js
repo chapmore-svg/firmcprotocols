@@ -16,7 +16,7 @@ function freshState(p){
     bbps:{R:null,T:null,L:null},
     extent:'Caecum', ileum:false, retro:true, dre:'Normal', withdrawal:'',
     // ogd
-    ogdExtent:'Second part of duodenum (D2)', jman:true, clo:'Not taken', cloResult:'',
+    ogdExtent:'Second part of duodenum (D2)', gej:'', jman:true, clo:'Not taken', cloResult:'',
     findings:{},           // segment -> [findingObj]
     photos:[],             // {data, caption}
     diagnosis:'', recs:[], recOther:'', histology:false,
@@ -201,6 +201,8 @@ function render(){
     h += card(4,'Extent & H. pylori',`
       <label class="fl">Extent reached</label>
       ${chipset(['Second part of duodenum (D2)','First part of duodenum (D1)','Pylorus','Stomach only','Oesophagus only'],[s.ogdExtent],'setOgdExtent')}
+      <label class="fl">GE junction from the incisors (cm)</label>
+      <input type="number" inputmode="decimal" step="0.5" min="0" max="60" placeholder="e.g. 38" style="max-width:130px" value="${esc(s.gej||'')}" oninput="st().gej=this.value">
       <div class="chips" style="margin-top:10px">
         <button class="chip ${s.jman?'on':''}" onclick="st().jman=!st().jman;render()">Retroflexion in fundus (J-manoeuvre)</button>
       </div>
@@ -229,7 +231,12 @@ function render(){
       <button class="rm" onclick="st().photos.splice(${i},1);render()">Remove</button></div>`).join('');
   h += card(6,'Images',`
     <input type="file" id="photoIn" accept="image/*" multiple style="display:none" onchange="addPhotos(this.files)">
-    <button class="add-btn" onclick="document.getElementById('photoIn').click()">+ Import photos</button>
+    <input type="file" id="photoFiles" multiple style="display:none" onchange="addPhotos(this.files)">
+    <div class="photo-btns">
+      <button class="add-btn" onclick="document.getElementById('photoIn').click()">+ Photos from gallery / camera</button>
+      <button class="add-btn" onclick="document.getElementById('photoFiles').click()">+ From Google Drive or other folders</button>
+    </div>
+    <p class="hint">On a phone or tablet, <b>From Google Drive or other folders</b> opens the file browser: tap <b>\u2630</b> (top left) to pick <b>Drive</b>, a USB stick or another folder. On a computer, open your Google Drive folder (e.g. G:\\My Drive).</p>
     <div class="photo-grid">${pg}</div>`);
 
   /* 7 Conclusion */
@@ -284,6 +291,13 @@ function openModal(){
   const box = document.getElementById('modalBox');
   box.innerHTML = `<h3>Add finding \u2014 ${curSeg}</h3><div class="sub">Choose a finding type</div>
     <div class="chips">${defs.map(d=>`<button class="chip" onclick="pickType('${d.t.replace(/'/g,"\\'")}')">${d.t}</button>`).join('')}</div>
+    <div class="own-finding">
+      <label class="fl">Not in the list? Type the finding</label>
+      <input type="text" id="ownT" placeholder="e.g. Cameron lesion, diverticulum, foreign body">
+      <label class="fl">Details (optional)</label>
+      <input type="text" id="ownD" placeholder="e.g. 8 mm, at 36 cm from the incisors">
+      <button class="add-btn" onclick="saveOwnFinding()">Add this finding</button>
+    </div>
     <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`;
   document.getElementById('modalBg').classList.add('show');
 }
@@ -312,6 +326,13 @@ function renderModalFields(def){
       <button class="btn ghost" onclick="openModal()">Back</button>
       <button class="btn primary" onclick="saveFinding()">Add finding</button></div>`;
 }
+function saveOwnFinding(){
+  const t = (document.getElementById('ownT').value||'').trim(), d = (document.getElementById('ownD').value||'').trim();
+  if(!t){ const el = document.getElementById('ownT'); el.focus(); el.placeholder = 'Type the finding here first'; return; }
+  const s = st();
+  (s.findings[curSeg] = s.findings[curSeg]||[]).push({t, v:{d}, custom:true});
+  closeModal(); render();
+}
 function currentDef(){ return (proc==='colo'?F_COLO:F_OGD).find(d=>d.t===draft.t); }
 function saveFinding(){
   const s = st();
@@ -322,6 +343,7 @@ function closeModal(){ document.getElementById('modalBg').classList.remove('show
 
 /* Compose readable text for a finding */
 function findingText(f){
+  if(f.custom) return (f.v&&f.v.d) || 'noted';
   const def = F_COLO.concat(F_OGD).find(d=>d.t===f.t);
   if(!def) return '';
   const parts = [];
@@ -339,10 +361,14 @@ function findingText(f){
 
 /* ================= PHOTOS ================= */
 function addPhotos(files){
+  const bad = [];
   [...files].forEach(f=>{
+    if(f.type && !/^image\//.test(f.type) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name)){ bad.push(f.name); return; }
     const r = new FileReader();
     r.onload = e=>{
       const img = new Image();
+      img.onerror = ()=>{ const msg = /\.(heic|heif)$/i.test(f.name) ? `${f.name} is a HEIC photo, which this browser can't open. Save it as JPG first (in Google Photos or Drive: download it, or share it as JPG).` : `Couldn't open ${f.name} as a picture.`;
+        (typeof toast==='function') ? toast(msg, 6000) : alert(msg); };
       img.onload = ()=>{
         const mx = 1200, sc = Math.min(1, mx/Math.max(img.width,img.height));
         const c = document.createElement('canvas');
@@ -355,6 +381,7 @@ function addPhotos(files){
     };
     r.readAsDataURL(f);
   });
+  if(bad.length){ const msg = `Not a picture, so not added: ${bad.join(', ')}`; (typeof toast==='function') ? toast(msg, 5000) : alert(msg); }
 }
 
 /* ================= REPORT COMPOSITION ================= */
@@ -405,6 +432,7 @@ function showPreview(){
   } else {
     extra = `<div class="kv">
       <div class="k">Extent</div><div>${s.ogdExtent}</div>
+      <div class="k">GE junction</div><div>${s.gej?esc(s.gej)+' cm from the incisors':'\u2014'}</div>
       <div class="k">J-manoeuvre</div><div>${s.jman?'Performed':'Not performed'}</div>
       <div class="k">CLO test</div><div>${s.clo}</div></div>`;
   }
@@ -562,7 +590,7 @@ function buildPDF(s, isC){
     fieldRow([['Extent reached', s.extent + (s.ileum?' + terminal ileum':'')],['Withdrawal', s.withdrawal?s.withdrawal+' min':'\u2014']]);
     fieldRow([['Retroflexion (rectum)', s.retro?'Performed':'Not performed'],['Ileal intubation', s.ileum?'Yes':'No']]);
   } else {
-    fieldRow([['Extent reached', s.ogdExtent]]);
+    fieldRow([['Extent reached', s.ogdExtent],['GE junction', s.gej?s.gej+' cm from the incisors':'\u2014']]);
     fieldRow([['J-manoeuvre', s.jman?'Performed':'Not performed'],['CLO test', s.clo]]);
   }
   y += 2;

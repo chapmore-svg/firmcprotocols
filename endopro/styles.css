@@ -276,3 +276,8 @@ body:not(.on-report) .bottombar{display:none;}
 .setup-card{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top:14px; padding:14px 16px; border-radius:14px; background:#FFF4DE; border:1px solid #F2CF8E;}
 .setup-card div{display:grid; gap:4px; font-size:.92rem; flex:1 1 260px;} .setup-card span{color:var(--muted);}
 .setup-card .btn{flex:none; padding:11px 18px;}
+/* finding not in the list; photo sources */
+.own-finding{margin-top:14px; padding-top:10px; border-top:1px dashed var(--line);}
+.own-finding .add-btn{margin-top:10px;}
+.photo-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .photo-btns .add-btn{margin-top:10px;}
+@media (max-width:520px){ .photo-btns{grid-template-columns:1fr;} }
