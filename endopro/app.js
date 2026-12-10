@@ -454,12 +454,13 @@ function showPreview(){
   const pvSign = `<div class="rpt-sign"><div class="rpt-line"></div><b>${esc(typeof doctorSignName==='function'?doctorSignName():'')}</b><span>${esc(ps.signRole||'')}</span></div>`;
   document.getElementById('previewWrap').innerHTML = `<div class="rpt">
     ${pvHead}
-    <div class="rpt-pt"><h4>Patient details</h4><div class="kv">
-      <div class="k">Name</div><div>${esc(s.pt.name)||'\u2014'}</div>
-      <div class="k">Age / Sex</div><div>${esc(s.pt.age)||'\u2014'} / ${esc(s.pt.sex)||'\u2014'}</div>
+    <div class="rpt-pt"><div class="kv">
+      <div class="k">Name</div><div><b>${esc(s.pt.name)||'\u2014'}</b></div>
+      <div class="k">Age / Sex</div><div>${[s.pt.age,s.pt.sex].filter(Boolean).map(esc).join(' / ')||'\u2014'}</div>
       <div class="k">Date</div><div>${fmtDate(s.pt.date)}</div>
-      <div class="k">Referrer</div><div>${esc(s.pt.referrer)||'\u2014'}</div>
-      <div class="k">Email</div><div>${esc(s.pt.email)||'\u2014'}</div></div></div>
+      <div class="k">MRN / ID</div><div>${esc(s.pt.mrn)||'\u2014'}</div>
+      <div class="k">Facility</div><div>${esc(s.pt.facility)||'\u2014'}</div>
+      <div class="k">Referrer</div><div>${esc(s.pt.referrer)||'\u2014'}</div></div></div></div>
     <div class="${s.photos.length?'rpt-cols':''}"><div class="rpt-main">
     <h4>Indications</h4><div>${esc(inds)}</div>
     <h4>Sedation</h4><div>${esc(sedationText(s))}</div>
@@ -468,9 +469,10 @@ function showPreview(){
     <h4>Diagnosis / Conclusion</h4><div class="rpt-dx">${esc(s.diagnosis||autoDiagnosis())}</div>
     <h4>Complications</h4><div>${esc(s.complications==='Other'?(s.compOther||'Other'):s.complications)}</div>
     <h4>Recommendations</h4><div>${recsAll.map((r,i)=>`${i+1}. ${esc(r)}`).join('<br>')||'\u2014'}</div>
-    ${pvSign}</div>
+    </div>
     ${s.photos.length?`<div class="rpt-side"><h4>Endoscopic images</h4>${s.photos.map((p,i)=>`<div class="photo-cell"><img src="${p.data}"><div style="font-size:11.5px;padding:5px 8px;text-align:center">${esc(p.caption||('Image '+(i+1)))}</div></div>`).join('')}</div>`:''}
     </div>
+    ${pvSign}
     <div class="rpt-foot"><span>${esc(s.pt.name||'')}${s.pt.name?' \u2022 ':''}${fmtDate(s.pt.date)}</span><span>Preview: the PDF lays this out on A4 pages</span></div>
   </div>`;
   document.getElementById('previewWrap').style.display='block';
