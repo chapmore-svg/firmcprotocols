@@ -440,8 +440,14 @@ function showPreview(){
       + `<div style="color:var(--muted);font-size:12px;margin-top:6px">All other examined segments normal to the extent reached.</div>`
     : '<div>No abnormality detected. Examined mucosa normal throughout.</div>';
   const recsAll = s.recs.concat(s.recOther?[s.recOther]:[]);
+  // header and signature as on the PDF: logo, report title, your name + qualifications, title
+  const lg = (typeof logoForPdf==='function') ? logoForPdf() : null, ps = (typeof proSet==='function') ? proSet() : {};
+  const pvHead = `<div class="rpt-head">${lg?`<img class="rpt-logo" src="${lg.data}" alt="">`:'<span></span>'}
+      <div class="rpt-ttl"><b>${isC?'COLONOSCOPY REPORT':'UPPER GI ENDOSCOPY REPORT'}</b>
+        <span>${esc(typeof doctorLine==='function'?doctorLine():'')}</span><span>${esc(ps.title||'')}</span></div></div>`;
+  const pvSign = `<div class="rpt-sign"><div class="rpt-line"></div><b>${esc(typeof doctorSignName==='function'?doctorSignName():'')}</b><span>${esc(ps.signRole||'')}</span></div>`;
   document.getElementById('previewWrap').innerHTML = `<div class="rpt">
-    <div style="text-align:center;font-weight:800;color:var(--dark);font-size:15px">${isC?'COLONOSCOPY REPORT':'UPPER GI ENDOSCOPY REPORT'}</div>
+    ${pvHead}
     <h4>Patient</h4><div class="kv">
       <div class="k">Name</div><div>${esc(s.pt.name)||'\u2014'}</div>
       <div class="k">Age / Sex</div><div>${esc(s.pt.age)||'\u2014'} / ${esc(s.pt.sex)||'\u2014'}</div>
@@ -455,7 +461,9 @@ function showPreview(){
     <h4>Diagnosis</h4><div style="white-space:pre-wrap">${esc(s.diagnosis||autoDiagnosis())}</div>
     <h4>Complications</h4><div>${esc(s.complications==='Other'?(s.compOther||'Other'):s.complications)}</div>
     <h4>Recommendations</h4><div>${recsAll.map((r,i)=>`${i+1}. ${esc(r)}`).join('<br>')||'\u2014'}</div>
-    ${s.photos.length?`<h4>Images (${s.photos.length})</h4><div class="photo-grid">${s.photos.map(p=>`<div class="photo-cell"><img src="${p.data}"><div style="font-size:11.5px;padding:5px 8px">${esc(p.caption)}</div></div>`).join('')}</div>`:''}
+    ${s.photos.length?`<h4>Endoscopic images (${s.photos.length})</h4><div class="photo-grid">${s.photos.map(p=>`<div class="photo-cell"><img src="${p.data}"><div style="font-size:11.5px;padding:5px 8px">${esc(p.caption)}</div></div>`).join('')}</div>`:''}
+    ${pvSign}
+    <div class="rpt-foot"><span>${esc(s.pt.name||'')}${s.pt.name?' \u2022 ':''}${fmtDate(s.pt.date)}</span><span>Preview: the PDF lays this out on A4 pages</span></div>
   </div>`;
   document.getElementById('previewWrap').style.display='block';
   document.getElementById('formWrap').style.display='none';

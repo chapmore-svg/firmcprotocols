@@ -284,3 +284,10 @@ body:not(.on-report) .bottombar{display:none;}
 /* show the WHOLE photo (it was cropped to fill a short box) */
 .photo-cell img{height:auto; aspect-ratio:4/3; object-fit:contain; background:#0E141B;}
 .rpt .photo-cell img{aspect-ratio:4/3; object-fit:contain;}
+/* preview: the PDF's header, signature and footer */
+.rpt-head{display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:12px; margin-bottom:6px; border-bottom:2px solid #0096C7;}
+.rpt-logo{max-height:64px; max-width:180px; object-fit:contain;}
+.rpt-ttl{display:grid; gap:3px; text-align:right;} .rpt-ttl b{font-size:16px; color:#003554; letter-spacing:.02em;} .rpt-ttl span{font-size:12px; color:#5B7A8A;}
+.rpt-sign{margin-top:26px; display:grid; gap:2px;} .rpt-line{width:240px; max-width:70%; border-top:1.5px solid #003554; margin-bottom:6px;}
+.rpt-sign b{color:#003554; font-size:13px;} .rpt-sign span{color:#5B7A8A; font-size:12px;}
+.rpt-foot{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:18px; padding-top:6px; border-top:1px solid #0096C7; font-size:11px; color:#5B7A8A;}
