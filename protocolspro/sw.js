@@ -1,5 +1,5 @@
 /* Firm C Protocols Pro offline worker. Bump CACHE whenever any app file changes. */
-const CACHE = "protocolspro-1.0.0";
+const CACHE = "protocolspro-1.1.0";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./og-image.jpg",
   "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png",
