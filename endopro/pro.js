@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.4.3";
+const APP_VERSION = "1.4.4";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -304,7 +304,7 @@ async function saveToPatientFolder(file, root){
   const fh = await folder.getFileHandle(name, {create:true}); const w = await fh.createWritable(); await w.write(file); await w.close();
   // ...and the editable report file beside it, so the report can be reopened and edited on another device
   try{ if(currentId) await saveNow();
-       const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString()});
+       const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString(), doctor:doctorInfo()});
        const rh = await folder.getFileHandle(name.replace(/\.pdf$/i, "") + " (Endo report file).json", {create:true});
        const rw = await rh.createWritable(); await rw.write(body); await rw.close();
        toast(`Saved to ${folder.name} ✓ (PDF, plus a report file to reopen it on another device)`, 5500); }
@@ -320,7 +320,7 @@ function reportDataFileName(){
 async function saveReportFile(){
   if(typeof waitForPhotos==="function") await waitForPhotos();
   if(currentId) await saveNow();
-  const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString()});
+  const body = JSON.stringify({app:"endopro", v:1, id:currentId, proc, s:st(), saved:new Date().toISOString(), doctor:doctorInfo()});
   const name = reportDataFileName(), file = new File([body], name, {type:"application/json"});
   if(window.showSaveFilePicker){                                    // computer: Save-as window (e.g. into G:\My Drive)
     try{ const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:"Endo report file", accept:{"application/json":[".json"]}}], id:"endo-reportfile"});
@@ -356,6 +356,22 @@ function loadReportFile(input){
   };
   fr.readAsArrayBuffer(f);
 }
+// The doctor's details travel with each report (PDF and report file) so another device can be set up from it.
+function doctorInfo(){ const s = proSet(); let logo = null; try{ logo = localStorage.getItem("endo.logo"); }catch(_){}
+  return {name:s.name, quals:s.quals, title:s.title, signRole:s.signRole, logo}; }
+async function offerDoctorSetup(doc){
+  if(!doc || !doc.name) return;
+  const s = proSet(); let haveLogo = false; try{ haveLogo = !!localStorage.getItem("endo.logo"); }catch(_){}
+  const needName = !s.name.trim(), needLogo = !haveLogo && !!doc.logo;
+  if(!needName && !needLogo) return;
+  const what = [needName ? `your name and credentials (<b>${esc(doc.name)}${doc.quals?", "+esc(doc.quals):""}</b>)` : "", needLogo ? "your <b>logo</b>" : ""].filter(Boolean).join(" and ");
+  const ok = await choose("Set up this device from the report?", `<p>This device doesn't have ${what} yet, so they won't print on the report. Use the ones from this report?</p>${!doc.logo && !haveLogo ? `<p class="fine" style="text-align:left">The logo isn't in this older PDF: add it in Settings (\u2699 \u2192 Choose a new logo, e.g. from Drive \u2192 Pro Apps).</p>` : ""}`,
+    [{label:"Yes, use them", value:true, primary:true},{label:"Not now", value:false, ghost:true}]);
+  if(!ok) return;
+  if(needName){ const n = proSet(); ["name","quals","title","signRole"].forEach(k=>{ if(doc[k]) n[k] = doc[k]; }); saveProSet(n); }
+  if(needLogo){ try{ localStorage.setItem("endo.logo", doc.logo); }catch(_){} await loadLogo(); }
+  toast("This device is set up ✓ Your details will print on every report.", 4000);
+}
 async function importReport(d, fname){
     if(!d || d.app!=="endopro" || !d.s || !d.proc){
       await choose("That isn't a report", `<p><b>${esc(fname)}</b> isn't an Endo Report Pro report. Choose the report's <b>PDF</b> (saved with version 1.4.2 or later) or its <b>report file</b> (name ending in <b>(Endo report file).json</b>).</p>`, [{label:"OK", value:true, primary:true}]);
@@ -373,6 +389,7 @@ async function importReport(d, fname){
     await openReport(id);
     const n = (d.s.photos||[]).length;
     toast(`Report loaded ✓ ${n} photo${n===1?"":"s"} included.`, 4000);
+    await offerDoctorSetup(d.doctor);
     return true;
 }
 // Files shared into the app (Google Drive app → Share → Endo Report Pro)

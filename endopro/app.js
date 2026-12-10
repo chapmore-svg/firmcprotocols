@@ -750,7 +750,7 @@ function buildPDF(s, isC){
 function embedReport(doc, s, isC){
   try{
     const lite = Object.assign({}, s, {photos:(s.photos||[]).map(p=>({caption:p.caption||'', w:p.w, h:p.h}))});
-    const json = JSON.stringify({app:'endopro', v:1, id:(typeof currentId!=='undefined'?currentId:null), proc:isC?'colo':'ogd', s:lite});
+    const json = JSON.stringify({app:'endopro', v:1, id:(typeof currentId!=='undefined'?currentId:null), proc:isC?'colo':'ogd', s:lite, doctor:(typeof doctorInfo==='function'?doctorInfo():null)});
     const b64 = btoa(unescape(encodeURIComponent(json)));
     doc.setProperties({title:(isC?'Colonoscopy':'Upper GI endoscopy')+' report'+(s.pt.name?' \u2013 '+s.pt.name:''), creator:'Endo Report Pro', keywords:'ENDOPRO1:'+b64});
   }catch(_){}
@@ -846,7 +846,10 @@ function legacyReportFromPdf(buf){
   }
   const caps = bag.img.filter(t=>!/^Image \d+$/.test(t));
   s.photos = pics.map((ph,i)=>({data:ph.data, caption:caps[i]||'', w:ph.w, h:ph.h}));
-  return {app:'endopro', v:1, id:null, proc:p, s, legacy:true};
+  const [dn, ...dq] = (toks[1]||'').split('\u2022').map(x=>x.trim());
+  const sigAt = toks.findIndex((t,i)=>i>3 && dn && t.startsWith(dn));
+  const doctor = dn ? {name:dn, quals:dq.join(' \u2022 '), title:toks[2]||'', signRole:sigAt>0 && toks[sigAt+1] && !/^Page /.test(toks[sigAt+1]) ? toks[sigAt+1] : ''} : null;
+  return {app:'endopro', v:1, id:null, proc:p, s, legacy:true, doctor};
 }
 // Read the report back out of a PDF made by this app: details from the PDF's keywords, photos from its JPEG pictures.
 function reportFromPdf(buf){
