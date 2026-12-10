@@ -362,12 +362,18 @@ function findingText(f){
 /* ================= PHOTOS ================= */
 function addPhotos(files){
   const bad = [];
+  const say = (m,ms)=>{ (typeof toast==='function') ? toast(m, ms||2500) : 0; };
+  const want = [...files].length; let done = 0;
+  if(want) say(`Adding ${want} photo${want===1?'':'s'}\u2026`, 60000);
+  const finished = ()=>{ if(++done < want) return;
+    const n = st().photos.length; say(`Photos added \u2713 (${n} on this report)`);
+    if(typeof previewing!=='undefined' && previewing) showPreview(); };   // a preview that's open shows them too
   [...files].forEach(f=>{
-    if(f.type && !/^image\//.test(f.type) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name)){ bad.push(f.name); return; }
+    if(f.type && !/^image\//.test(f.type) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name)){ bad.push(f.name); finished(); return; }
     const r = new FileReader();
     r.onload = e=>{
       const img = new Image();
-      img.onerror = ()=>{ const msg = /\.(heic|heif)$/i.test(f.name) ? `${f.name} is a HEIC photo, which this browser can't open. Save it as JPG first (in Google Photos or Drive: download it, or share it as JPG).` : `Couldn't open ${f.name} as a picture.`;
+      img.onerror = ()=>{ finished(); const msg = /\.(heic|heif)$/i.test(f.name) ? `${f.name} is a HEIC photo, which this browser can't open. Save it as JPG first (in Google Photos or Drive: download it, or share it as JPG).` : `Couldn't open ${f.name} as a picture.`;
         (typeof toast==='function') ? toast(msg, 6000) : alert(msg); };
       img.onload = ()=>{
         const mx = 1200, sc = Math.min(1, mx/Math.max(img.width,img.height));
@@ -375,7 +381,7 @@ function addPhotos(files){
         c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);
         st().photos.push({data:c.toDataURL('image/jpeg',0.82), caption:'', w:c.width, h:c.height});
-        render();
+        render(); finished();
       };
       img.src = e.target.result;
     };
