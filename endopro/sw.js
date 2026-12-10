@@ -1,5 +1,5 @@
 /* Endo Report Pro offline worker. Bump CACHE whenever any app file changes. */
-const CACHE = "endopro-1.3.7";
+const CACHE = "endopro-1.3.8";
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./pro.js", "./manifest.webmanifest",
   "./vendor/jspdf.umd.min.js",

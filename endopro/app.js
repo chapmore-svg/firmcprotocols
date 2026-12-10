@@ -360,34 +360,48 @@ function findingText(f){
 }
 
 /* ================= PHOTOS ================= */
+// Photos still being read (Save PDF / Share / Preview wait for these)
+var PHOTOS_PENDING = 0;
+function waitForPhotos(){
+  if(!PHOTOS_PENDING) return Promise.resolve();
+  (typeof toast==='function') && toast('Waiting for the photos to finish loading…', 60000);
+  return new Promise(res=>{ const t0 = Date.now(); const iv = setInterval(()=>{ if(!PHOTOS_PENDING || Date.now()-t0 > 60000){ clearInterval(iv); res(); } }, 150); });
+}
+// Read a picture whatever label the file came with (Drive files can arrive unlabelled): the browser works it out from the contents.
+function decodePicture(f){
+  const viaReader = ()=> new Promise((res,rej)=>{ const r = new FileReader();
+    r.onload = e=>{ const im = new Image(); im.onload = ()=>res(im); im.onerror = rej; im.src = e.target.result; };
+    r.onerror = rej; r.readAsDataURL(f); });
+  const viaBlob = ()=> new Promise((res,rej)=>{ const u = URL.createObjectURL(new Blob([f], {type:'image/jpeg'})), im = new Image();
+    im.onload = ()=>{ URL.revokeObjectURL(u); res(im); }; im.onerror = ()=>{ URL.revokeObjectURL(u); rej(); }; im.src = u; });
+  return (window.createImageBitmap ? createImageBitmap(f) : Promise.reject()).catch(viaReader).catch(viaBlob);
+}
 function addPhotos(files){
-  const bad = [];
+  const list = [...files], bad = [];
   const say = (m,ms)=>{ (typeof toast==='function') ? toast(m, ms||2500) : 0; };
-  const want = [...files].length; let done = 0;
-  if(want) say(`Adding ${want} photo${want===1?'':'s'}\u2026`, 60000);
-  const finished = ()=>{ if(++done < want) return;
-    const n = st().photos.length; say(`Photos added \u2713 (${n} on this report)`);
+  if(!list.length) return;
+  PHOTOS_PENDING += list.length; let done = 0;
+  say(`Adding ${list.length} photo${list.length===1?'':'s'}…`, 60000);
+  const finished = ()=>{ PHOTOS_PENDING = Math.max(0, PHOTOS_PENDING-1); if(++done < list.length) return;
+    const n = st().photos.length;
+    if(bad.length) say(`${n} photo${n===1?'':'s'} on this report. Couldn't add: ${bad.join(', ')}`, 7000);
+    else say(`Photos added ✓ (${n} on this report)`);
     if(typeof previewing!=='undefined' && previewing) showPreview(); };   // a preview that's open shows them too
-  [...files].forEach(f=>{
-    if(f.type && !/^image\//.test(f.type) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name)){ bad.push(f.name); finished(); return; }
-    const r = new FileReader();
-    r.onload = e=>{
-      const img = new Image();
-      img.onerror = ()=>{ finished(); const msg = /\.(heic|heif)$/i.test(f.name) ? `${f.name} is a HEIC photo, which this browser can't open. Save it as JPG first (in Google Photos or Drive: download it, or share it as JPG).` : `Couldn't open ${f.name} as a picture.`;
-        (typeof toast==='function') ? toast(msg, 6000) : alert(msg); };
-      img.onload = ()=>{
-        const mx = 1200, sc = Math.min(1, mx/Math.max(img.width,img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-        st().photos.push({data:c.toDataURL('image/jpeg',0.82), caption:'', w:c.width, h:c.height});
-        render(); finished();
-      };
-      img.src = e.target.result;
-    };
-    r.readAsDataURL(f);
+  list.forEach(f=>{
+    if(f.type && !/^image\//.test(f.type) && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name) && f.type!=='application/octet-stream'){ bad.push(f.name+' (not a picture)'); finished(); return; }
+    decodePicture(f).then(img=>{
+      const w = img.width, h = img.height, mx = 1200, sc = Math.min(1, mx/Math.max(w,h));
+      const c = document.createElement('canvas');
+      c.width = Math.round(w*sc); c.height = Math.round(h*sc);
+      const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      if(img.close) img.close();
+      st().photos.push({data:c.toDataURL('image/jpeg',0.82), caption:'', w:c.width, h:c.height});
+      render(); finished();
+    }).catch(()=>{
+      bad.push(/\.(heic|heif)$/i.test(f.name) ? f.name+' (HEIC: save it as JPG first)' : f.name);
+      finished();
+    });
   });
-  if(bad.length){ const msg = `Not a picture, so not added: ${bad.join(', ')}`; (typeof toast==='function') ? toast(msg, 5000) : alert(msg); }
 }
 
 /* ================= REPORT COMPOSITION ================= */
@@ -417,7 +431,7 @@ function autoDiagnosis(){
 
 /* ================= PREVIEW ================= */
 var previewing = false;
-function togglePreview(){ previewing?hidePreview():showPreview(); }
+function togglePreview(){ if(previewing) return hidePreview(); waitForPhotos().then(showPreview); }
 function hidePreview(){ previewing=false;
   document.getElementById('previewWrap').style.display='none';
   document.getElementById('formWrap').style.display='block';

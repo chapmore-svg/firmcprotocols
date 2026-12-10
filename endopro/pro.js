@@ -2,7 +2,7 @@
    sharing, install and updates. The report itself (sections, findings, wording, PDF layout) is the
    original endoscopy app's code in app.js. */
 
-const APP_VERSION = "1.3.7";
+const APP_VERSION = "1.3.8";
 const $id = id => document.getElementById(id);
 const UA = navigator.userAgent;
 const IS_ANDROID = /Android/i.test(UA);
@@ -231,6 +231,7 @@ function checkReady(){
 }
 // Save PDF: into the patient's folder when a Patient Files folder is set up, otherwise a Save-as window / Downloads.
 async function makePDF(){
+  if(typeof waitForPhotos==='function') await waitForPhotos();
   if(!checkReady()) return;
   let file; try{ file = buildPdfFile(false); }catch(e){ toast("PDF error: "+e.message, 5000); return; }
   const dir = await patientFilesDir(false);
@@ -348,6 +349,7 @@ async function tryShare(files){
 const IS_ANDROID_CHROME = IS_ANDROID && /Chrome\//.test(UA) && !/SamsungBrowser|EdgA|OPR|Firefox|; wv\)/.test(UA);
 function browserName(){ return /SamsungBrowser/.test(UA)?"Samsung Internet":/EdgA?\//.test(UA)?"Microsoft Edge":/Firefox\//.test(UA)?"Firefox":/OPR\//.test(UA)?"Opera":/; wv\)/.test(UA)?"an in-app browser":/Chrome\//.test(UA)?"Chrome":/Safari\//.test(UA)?"Safari":"this browser"; }
 async function shareReport(){
+  if(typeof waitForPhotos==='function') await waitForPhotos();
   if(!checkReady()) return;
   let file; try{ file = buildPdfFile(true); }catch(e){ toast("PDF error: "+e.message, 5000); return; }
   const email = (st().pt.email||"").trim();
