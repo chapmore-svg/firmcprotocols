@@ -281,3 +281,6 @@ body:not(.on-report) .bottombar{display:none;}
 .own-finding .add-btn{margin-top:10px;}
 .photo-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .photo-btns .add-btn{margin-top:10px;}
 @media (max-width:520px){ .photo-btns{grid-template-columns:1fr;} }
+/* show the WHOLE photo (it was cropped to fill a short box) */
+.photo-cell img{height:auto; aspect-ratio:4/3; object-fit:contain; background:#0E141B;}
+.rpt .photo-cell img{aspect-ratio:4/3; object-fit:contain;}
