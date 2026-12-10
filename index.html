@@ -7794,7 +7794,11 @@
     window.scrollTo({top:id==='home'?homeScroll:0});
     document.title=(id==='home'?'':(target.querySelector('.pbar h1')||{}).textContent+' · ')+'Firm C Surgical Protocols';
   }
-  function route(){show((location.hash||'#home').slice(1)||'home');}
+  function route(){
+    var h=(location.hash||'#home').slice(1)||'home';
+    if(h==='scores'){setTab('tab-scores');h='home';}
+    show(h);
+  }
   window.addEventListener('hashchange',route);
 
   document.addEventListener('click',function(e){
