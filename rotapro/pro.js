@@ -2,7 +2,7 @@
    The rota rules (duty cycle, day-offs, audit, overtime import, Excel) live in app.js, unchanged
    from the Firm C Rota app v5.2.1 apart from the settings hooks noted there. */
 
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.3.1";
 const $id = id => document.getElementById(id);
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -957,6 +957,45 @@ async function acceptLateClaim(i){
   const row = $id("lateRef"+i); if(row) row.innerHTML = `<span style="color:var(--pass);">✓ ${escHtml(name)} — ${lateDayStr(c.date)} accepted as a late entry (${escHtml(why)})</span>`;
   toast("Accepted as a late entry ✓");
 }
+
+
+/* ============ Setup is the master spelling of each name ============
+   A name can also live in a staff change, a cover or a late entry. When Setup's spelling differs only slightly
+   (e.g. BAGWANDAS vs BHAGWANDAS), offer to correct it everywhere. */
+function nameVariants(){
+  const master = ALL_EDIT.map(r=>S.names[r.key]).filter(Boolean);
+  const same = (a,b)=> normName(a)===normName(b);
+  const close = (a,b)=>{ const x = nameTokens(a), y = nameTokens(b);
+    if(!x.length || x.length!==y.length || same(a,b)) return false;
+    return x.every((t,i)=> t===y[i] || tokensAkin(t,y[i]) || (Math.min(t.length,y[i].length)>=4 && editDist(t,y[i])<=2)); };
+  const found = [];   // {old, fix, where}
+  const note = (old, where)=>{ if(!old || master.some(m=>same(m,old))) return; const fix = master.find(m=>close(m,old)); if(fix) found.push({old, fix, where}); };
+  Object.entries(S.changes||{}).forEach(([k,list])=>(list||[]).forEach(ch=>note(ch.name, "staff change")));
+  Object.values(S.over||{}).forEach(day=>Object.values(day||{}).forEach(e=>{ if(e){ note(e.cover, "cover"); note(e.ext, "duty session"); } }));
+  (S.late||[]).forEach(e=>note(e.name, "late entry"));
+  return found;
+}
+async function checkNameSpellings(){
+  if(!S.built) return;
+  const v = nameVariants(); if(!v.length) return;
+  const pairs = [...new Map(v.map(x=>[normName(x.old)+'>'+x.fix, x])).values()];
+  const list = pairs.map(x=>`<li><b>${escHtml(x.old)}</b> → <b>${escHtml(x.fix)}</b> <span class="fine">(${[...new Set(v.filter(y=>normName(y.old)===normName(x.old)).map(y=>y.where))].join(", ")})</span></li>`).join("");
+  const ok = await choose("Correct the spelling on the rota?", `<p>Setup spells ${pairs.length===1?"this name":"these names"} differently from the rota's staff changes, covers or late entries:</p><ul style="margin:8px 0 0 18px">${list}</ul><p>Use the Setup spelling everywhere?</p>`,
+    [{label:"Yes, correct them", value:true, primary:true},{label:"Leave as is", value:false, ghost:true}]);
+  if(!ok) return;
+  const fixOf = n => { const h = pairs.find(x=>normName(x.old)===normName(n||"")); return h ? h.fix : n; };
+  Object.values(S.changes||{}).forEach(list=>(list||[]).forEach(ch=>{ ch.name = fixOf(ch.name); }));
+  Object.values(S.over||{}).forEach(day=>Object.values(day||{}).forEach(e=>{ if(e){ if(e.cover) e.cover = fixOf(e.cover); if(e.ext) e.ext = fixOf(e.ext); } }));
+  (S.late||[]).forEach(e=>{ e.name = fixOf(e.name); });
+  renderRota(); renderAudit(); autoSave();
+  toast(`Spelling corrected on the rota ✓`);
+}
+// after a name is edited in Setup, and after generating
+document.addEventListener("change", e=>{ if(e.target && e.target.id && e.target.id.startsWith("n-")) setTimeout(checkNameSpellings, 50); });
+const _generateSpell = generate;
+generate = async function(){ await _generateSpell(); setTimeout(checkNameSpellings, 300); };
+const _restoreSpell = restoreSnapshot;
+restoreSnapshot = function(d){ _restoreSpell(d); setTimeout(checkNameSpellings, 300); };
 
 if(!loadActive(true)) tryLoad();
 renderSubmitInfo();
