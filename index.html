@@ -442,7 +442,7 @@
     <div class="eyebrow">Clinical Reference</div>
     <h1>Surgical Management Protocols</h1>
     <p>Search, or pick a category and tap a protocol or score to open it.</p>
-    <div class="stats"><span class="stat"><b id="nProtos">26</b> protocols</span><span class="stat"><b id="nCalcs">16</b> scores &amp; calculators</span></div>
+    <div class="stats"><span class="stat"><b id="nProtos">26</b> protocols</span><span class="stat"><b id="nCalcs">22</b> scores &amp; calculators</span></div>
   </div>
   <div class="searchwrap"><div class="search">
     <svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -632,7 +632,7 @@
 
   <footer>
     <div class="copyright">Prepared by Dr. C. Longmore, MBBS, DM, FACS. © 2026.</div>
-    <div class="ver">Version 2.1 · December 2026 · trauma &amp; vascular scores added</div>
+    <div class="ver">Version 2.2 · December 2026 · Charlson score added, acute cholecystitis updated to the TG18 flowchart</div>
     </footer>
 </div>
 
@@ -4282,14 +4282,19 @@
     <div class="section open" id="ch0">
       <div class="sec-head"><div class="sec-num">★</div><div class="sec-title">The Big Picture</div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></div>
       <div class="sec-body"><div class="sec-inner">
+        <div class="card green"><h4>💡 Pearl</h4>
+          <p><b>Make the diagnosis</b> of acute cholecystitis, <b>grade it</b> by the Tokyo Guidelines (TG18), then <b>test suitability for early surgery or drainage</b> with the <b>Charlson Comorbidity Index (CCI)</b> and the <b>ASA score</b>. If the patient is fit enough for their grade <i>and</i> an experienced laparoscopic surgeon and theatre slot are available, take the gallbladder out on that admission. If not, settle with antibiotics, drain if needed, and bring them back for delayed cholecystectomy.<sup>[2]</sup></p>
+        </div>
         <p>Acute cholecystitis is inflammation of the gallbladder, usually from a stone obstructing the cystic duct (calculous; ~90–95%). The Tokyo Guidelines (TG18) provide the international framework for diagnosis, severity grading, and management.</p>
-        <div class="card green"><h4>The three decisions to make</h4>
+        <div class="card green"><h4>The four steps</h4>
           <ul>
             <li><b>Is it acute cholecystitis?</b> — TG18 diagnostic criteria (Section 1)</li>
             <li><b>How severe?</b> — TG18 Grade I/II/III (Section 2)</li>
-            <li><b>When (and whether) to operate?</b> — early vs delayed, modified by local operative access (Sections 4–5)</li>
+            <li><b>Is the patient fit for early surgery?</b> — CCI and ASA against the TG18 limits for that grade (Section 4)</li>
+            <li><b>Can we do it now?</b> — experienced laparoscopic surgeon and a lap chole slot during the admission; otherwise drain/settle and operate later (Sections 5–6)</li>
           </ul>
         </div>
+        <div class="calclinks" style="padding:0;margin-top:12px"><div class="inner"><span class="lab">🧮 Scores</span><a href="#calc-tg18">TG18 grade</a><a href="#calc-cci">Charlson (CCI)</a><a href="#calc-asa">ASA</a></div></div>
       </div></div>
     </div>
 
@@ -4322,7 +4327,7 @@
           <tr><th>Grade</th><th>Definition</th></tr>
           <tr><td><b>Grade I (mild)</b></td><td>Acute cholecystitis in a healthy patient with no organ dysfunction and only mild gallbladder inflammation</td></tr>
           <tr><td><b>Grade II (moderate)</b></td><td>Any of: WBC &gt;18,000; palpable tender RUQ mass; symptoms &gt;72 h; marked local inflammation (gangrenous/emphysematous cholecystitis, pericholecystic or hepatic abscess, biliary peritonitis)</td></tr>
-          <tr><td><b>Grade III (severe)</b></td><td>Acute cholecystitis with organ/system dysfunction (cardiovascular, neurological, respiratory, renal, hepatic, or haematological)</td></tr>
+          <tr><td><b>Grade III (severe)</b></td><td>Acute cholecystitis with dysfunction of any one organ/system: <b>cardiovascular</b> (hypotension needing dopamine ≥5 µg/kg/min or any noradrenaline); <b>neurological</b> (decreased level of consciousness); <b>respiratory</b> (PaO₂/FiO₂ &lt;300); <b>renal</b> (oliguria or creatinine &gt;2.0 mg/dL, &gt;177 µmol/L); <b>hepatic</b> (PT-INR &gt;1.5); <b>haematological</b> (platelets &lt;100 × 10⁹/L)<sup>[1]</sup></td></tr>
         </table>
         <p class="note">Severity grading matters because it predicts mortality, length of stay, and the likelihood of a difficult operation — and it steers the management pathway and the timing/route of surgery.<sup>[1]</sup></p>
       </div></div>
@@ -4353,12 +4358,19 @@
         </div>
         <h3>TG18 pathway by grade (risk-stratified by CCI and ASA)</h3>
         <table class="tbl">
-          <tr><th>Grade</th><th>TG18 recommendation</th></tr>
-          <tr><td><b>Grade I</b></td><td>Early laparoscopic cholecystectomy if CCI ≤5 and ASA-PS ≤2<sup>[4]</sup></td></tr>
-          <tr><td><b>Grade II</b></td><td>Early laparoscopic cholecystectomy by experienced surgeons if CCI ≤5 and ASA-PS ≤2; otherwise medical treatment ± gallbladder drainage, then delayed cholecystectomy<sup>[4]</sup></td></tr>
-          <tr><td><b>Grade III</b></td><td>Initial drainage/medical management; cholecystectomy only in selected patients (favourable organ failure, CCI ≤3, ASA-PS ≤2) at an advanced centre. Otherwise urgent drainage then delayed surgery<sup>[4]</sup></td></tr>
+          <tr><th>Grade</th><th>Fit for early surgery</th><th>Not fit</th></tr>
+          <tr><td><b>Grade I</b></td><td>CCI ≤5 <b>and</b> ASA ≤2 → early laparoscopic cholecystectomy<sup>[2]</sup></td><td>CCI ≥6 or ASA ≥3 → antibiotics and supportive care (observation); consider lap chole once the patient improves<sup>[2]</sup></td></tr>
+          <tr><td><b>Grade II</b></td><td>CCI ≤5 <b>and</b> ASA ≤2 → early lap chole <b>by an experienced surgeon</b><sup>[2]</sup></td><td>CCI ≥6 or ASA ≥3, or no experienced surgeon → antibiotics ± gallbladder drainage, then delayed lap chole. Drain if not responding to initial treatment<sup>[2]</sup></td></tr>
+          <tr><td><b>Grade III</b></td><td>All of: favourable organ system failure, no negative predictive factors, CCI ≤3 <b>and</b> ASA ≤2, at an advanced centre → early lap chole<sup>[2]</sup></td><td>Otherwise (including CCI ≥4 or ASA ≥3) → organ support and antibiotics, urgent/early gallbladder drainage, then delayed lap chole when the patient's condition has improved<sup>[2]</sup></td></tr>
         </table>
-        <p class="note"><b>CCI</b> = Charlson Comorbidity Index — a validated score of a patient's comorbidities that predicts post-surgical mortality (a lower score means fewer/less severe comorbidities). <b>ASA-PS</b> = American Society of Anesthesiologists Physical Status — the anaesthetic fitness grade (lower = fitter). In TG18, low scores on both (good comorbidity profile and good anaesthetic fitness) identify the patients who tolerate early surgery best.</p>
+        <div class="card amber"><h4>Grade III — the two extra tests</h4>
+          <ul>
+            <li><b>Favourable organ system failure (FOSF):</b> cardiovascular or renal failure that reverses rapidly after admission and initial treatment<sup>[2]</sup></li>
+            <li><b>Negative predictive factors:</b> neurological dysfunction, respiratory dysfunction, or jaundice (total bilirubin ≥2 mg/dL, ≈34 µmol/L). Any one of these rules out early surgery<sup>[2]</sup></li>
+          </ul>
+        </div>
+        <p class="note"><b>CCI</b> = Charlson Comorbidity Index — a weighted count of 19 comorbidities that predicts mortality; TG18 uses it <b>without</b> age points. <b>ASA-PS</b> = American Society of Anesthesiologists Physical Status — the anaesthetic fitness grade (lower = fitter). TG18 treats CCI ≥6 (≥4 in Grade III) or ASA ≥3 as high surgical risk.<sup>[2]</sup> Score both with the calculators below.</p>
+        <div class="calclinks" style="padding:0;margin-top:12px"><div class="inner"><span class="lab">🧮 Scores</span><a href="#calc-tg18">TG18 grade</a><a href="#calc-cci">Charlson (CCI)</a><a href="#calc-asa">ASA</a></div></div>
         <p class="note">"Early" means during the index admission. The general principle: the fitter the patient and the milder the grade, the stronger the case for operating now rather than later.</p>
       </div></div>
     </div>
@@ -4368,7 +4380,7 @@
       <div class="sec-head"><div class="sec-num">5</div><div class="sec-title">Local Adaptation — Delayed / Interval Surgery</div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></div>
       <div class="sec-body"><div class="sec-inner">
         <div class="card amber"><h4>Our setting: limited operative access</h4>
-          <p>The ideal is early laparoscopic cholecystectomy during the index admission. In our setting, operative time for laparoscopic cholecystectomy is sometimes limited, and so a proportion of patients are <b>managed non-operatively for the acute event and brought back for surgery after the acute episode resolves</b> (interval/delayed cholecystectomy). This is a recognised, legitimate pathway — name the constraint honestly and use the workaround effectively.</p>
+          <p>The ideal is early laparoscopic cholecystectomy during the index admission. In Firm C, laparoscopic cholecystectomy is done on the <b>Falmouth list</b>, where the lap tower is, so operative time for laparoscopic cholecystectomy is sometimes limited, and so a proportion of patients are <b>managed non-operatively for the acute event and brought back for surgery after the acute episode resolves</b> (interval/delayed cholecystectomy). This is a recognised, legitimate pathway — name the constraint honestly and use the workaround effectively.</p>
         </div>
         <h3>How to run the delayed pathway safely</h3>
         <ul>
@@ -4377,6 +4389,9 @@
           <li><b>Arrange definitive interval cholecystectomy</b> — book the patient for elective laparoscopic cholecystectomy after the acute episode resolves; <b>do not lose them to follow-up</b>, as recurrence while waiting is common</li>
           <li><b>Counsel the patient</b> that symptoms can recur before the interval operation, and give clear advice to return if they do</li>
         </ul>
+        <div class="card green"><h4>"Experienced surgeon / advanced centre" in Firm C terms</h4>
+          <p>TG18 ties early surgery for Grade II to an <b>experienced laparoscopic surgeon</b>, and for Grade III to an <b>advanced centre</b>. For us that means: a consultant (or a senior with consultant support) experienced in difficult lap chole, a Falmouth lap slot within the admission, and anaesthetic and post-op support for the patient's grade. Grade III patients who meet every TG18 test still need a senior decision on whether that level of support is available; if not, drain first and operate later.<sup>[2]</sup></p>
+        </div>
         <div class="card red"><h4>⚠ Keep the standard in view — do not default to delay</h4>
           <p><b>Where a patient is fit, the grade is mild, and a theatre slot is achievable during admission, early cholecystectomy remains preferable</b> — it avoids the readmission, the recurrence risk while waiting, and the often-harder dissection of a later operation. <b>Use the delayed pathway as the pragmatic adaptation when operative access genuinely prevents early surgery — not as the automatic default.</b></p>
         </div>
@@ -4449,7 +4464,7 @@
       <div class="sec-body"><div class="sec-inner">
         <ol class="refs">
           <li>Yokoe M, Hata J, Takada T, et al. Tokyo Guidelines 2018: diagnostic criteria and severity grading of acute cholecystitis (with videos). <i>J Hepatobiliary Pancreat Sci</i>. 2018 Jan;25(1):41–54. doi:10.1002/jhbp.515 <i>(TG18 diagnostic criteria — A local / B systemic / C imaging; suspected vs definite; severity Grades I–III; ultrasound findings; antibiotics; drainage)</i></li>
-          <li>Okamoto K, Suzuki K, Takada T, et al. Tokyo Guidelines 2018: flowchart for the management of acute cholecystitis. <i>J Hepatobiliary Pancreat Sci</i>. 2018 Jan;25(1):55–72. doi:10.1002/jhbp.516 <i>(TG18 management flowchart; removal of the &lt;72 h limit; early Lap-C by grade and CCI/ASA; delayed surgery after drainage where not suitable for early surgery)</i></li>
+          <li>Okamoto K, Suzuki K, Takada T, et al. Tokyo Guidelines 2018: flowchart for the management of acute cholecystitis. <i>J Hepatobiliary Pancreat Sci</i>. 2018 Jan;25(1):55–72. doi:10.1002/jhbp.516 <i>(TG18 management flowchart; removal of the &lt;72 h limit; early Lap-C if CCI ≤5 and ASA-PS ≤2 in Grades I–II, and in Grade III only with FOSF, no negative predictive factors — neurological/respiratory dysfunction or bilirubin ≥2 mg/dL — CCI ≤3 and ASA-PS ≤2 at an advanced centre; delayed surgery after drainage where not suitable for early surgery)</i></li>
           <li>Gallaher JR, Charles A. Acute cholecystitis: a review. <i>JAMA</i>. 2022 Mar 8;327(10):965–975. doi:10.1001/jama.2022.2350 <i>(early vs delayed cholecystectomy — shorter stay/recovery with early surgery; overall management review)</i></li>
           <li>Mayumi T, Okamoto K, Takada T, et al. Tokyo Guidelines 2018: management bundles for acute cholangitis and cholecystitis. <i>J Hepatobiliary Pancreat Sci</i>. 2018 Jan;25(1):96–100. doi:10.1002/jhbp.519 <i>(grade-based management bundles; CCI ≤5/ASA ≤2 thresholds for early Lap-C; cholecystostomy for high-risk non-responders)</i></li>
           <li>Mason K, Gibson F, Gardner R, et al. Newborn screening for sickle cell disease: the Jamaican experience. <i>West Indian Med J</i>. 2015;65(1):18–26 — and Hanchard N, Hambleton I, Harding RM. The frequency of the sickle allele in Jamaica has not declined over the last 22 years. <i>Br J Haematol</i>. 2005;130(6):939–942. <i>(Jamaican newborn-screening data: ~1 in 150 newborns have a form of sickle cell disease, ~1 in 300 homozygous HbSS)</i></li>
@@ -7282,14 +7297,14 @@
    ref:'Caprini JA. <i>Dis Mon</i> 2005;51:70–78. Risk bands and prophylaxis per Gould MK et al., ACCP 9th ed. <i>Chest</i> 2012;141(2 Suppl):e227S–e277S (general &amp; abdominal-pelvic surgery). Firm C default post-op: LMWH + TED stockings once haemostasis is confirmed.'},
 
   {id:'asa',group:'Peri-operative',icon:'🩺',title:'ASA Physical Status',
-   sub:'ASA I – VI · emergency (E) modifier',protos:['prechecklist','cholecystitis','ppu'],
+   sub:'ASA I – VI · emergency (E) modifier · TG18 fitness for early lap chole',protos:['prechecklist','cholecystitis','ppu'],
    intro:'Choose the class that best describes the patient. Examples are from the ASA 2020 update (adults).',
    fields:[
     {t:'r',k:'asa',label:'Classification',opts:[
       {l:'ASA I — Normal healthy patient',h:'Healthy, non-smoker, no or minimal alcohol use',p:1},
       {l:'ASA II — Mild systemic disease',h:'No substantive functional limitation. E.g. current smoker, social drinker, pregnancy, obesity (BMI 30–40), well-controlled DM / HTN, mild lung disease',p:2},
       {l:'ASA III — Severe systemic disease',h:'Substantive functional limitation. E.g. poorly controlled DM / HTN, COPD, BMI ≥ 40, active hepatitis, alcohol dependence, pacemaker, moderately reduced EF, ESRD on regular dialysis, MI / CVA / TIA / stents > 3 months ago',p:3},
-      {l:'ASA IV — Severe systemic disease, constant threat to life',h:'E.g. MI / CVA / TIA / stents < 3 months, ongoing cardiac ischaemia or severe valve dysfunction, severely reduced EF, shock, sepsis, DIC, AKI or ESRD not on regular dialysis',p:4},
+      {l:'ASA IV — Severe systemic disease, constant threat to life',h:'E.g. MI / CVA / TIA / stents < 3 months, ongoing cardiac ischaemia or severe valve dysfunction, severely reduced EF, shock, sepsis, DIC, acute respiratory distress (ARD), or ESRD not on regular dialysis',p:4},
       {l:'ASA V — Moribund; not expected to survive without the operation',h:'E.g. ruptured AAA, massive trauma, intracranial bleed with mass effect, ischaemic bowel with significant cardiac pathology or multi-organ dysfunction',p:5},
       {l:'ASA VI — Brain-dead organ donor',p:6}
     ]},
@@ -7304,9 +7319,57 @@
      var lv=v<=2?'green':v===3?'amber':'red';
      var d=v>=3?'Higher peri-operative risk — optimise, involve anaesthesia early, and document the risk discussion in the consent.':'Standard peri-operative pathway.';
      if(s.e)d+=' Emergency status independently increases risk.';
+     if(v<=5)d+=v>=3?' Acute cholecystitis (TG18): ASA ≥ 3 is high risk — not a candidate for early lap chole; antibiotics ± gallbladder drainage, then delayed cholecystectomy.':' Acute cholecystitis (TG18): ASA ≤ 2 meets the fitness limit for early lap chole, together with CCI ≤ 5 (Grade I–II) or CCI ≤ 3 (Grade III).';
      return{lv:lv,l:'ASA '+rn+' — '+txt,d:d,score:rn};
    },
-   ref:'American Society of Anesthesiologists. ASA Physical Status Classification System (amended Dec 2020). ASA class is a description of fitness, not a calculated risk; TG18 uses ASA-PS ≤ 2 as a threshold for early cholecystectomy.'},
+   ref:'American Society of Anesthesiologists. ASA Physical Status Classification System (amended Dec 2020; ASA-approved examples). ASA class is a description of fitness, not a calculated risk. TG18: Okamoto K et al. <i>J Hepatobiliary Pancreat Sci</i> 2018;25:55–72 (ASA-PS ≤ 2 required for early lap chole at every grade; ASA-PS ≥ 3 treated as high risk).'},
+
+  {id:'cci',group:'Peri-operative',icon:'📋',title:'Charlson Comorbidity Index (CCI)',
+   sub:'Weighted comorbidity score · TG18 fitness for early lap chole',protos:['prechecklist','cholecystitis'],
+   intro:'Tick each condition the patient has (Charlson 1987, 19 conditions). Liver disease, diabetes and solid tumour are single choices — score only the more severe form. Age adjustment is optional; TG18 uses the score <b>without</b> age points.',
+   fields:[
+    {t:'h',label:'1 point each'},
+    {t:'c',k:'mi',p:1,label:'Myocardial infarction',hint:'History of definite or probable MI (not ECG changes alone)'},
+    {t:'c',k:'chf',p:1,label:'Congestive heart failure',hint:'Exertional or paroxysmal nocturnal dyspnoea that has responded to treatment'},
+    {t:'c',k:'pvd',p:1,label:'Peripheral vascular disease',hint:'Claudication, bypass for arterial insufficiency, gangrene, acute arterial insufficiency, or untreated aneurysm ≥ 6 cm'},
+    {t:'c',k:'cvd',p:1,label:'Cerebrovascular disease',hint:'CVA with mild or no residua, or TIA'},
+    {t:'c',k:'dem',p:1,label:'Dementia',hint:'Chronic cognitive deficit'},
+    {t:'c',k:'cpd',p:1,label:'Chronic pulmonary disease',hint:'e.g. COPD, asthma with symptoms'},
+    {t:'c',k:'ctd',p:1,label:'Connective tissue disease',hint:'e.g. SLE, polymyositis, mixed CTD, polymyalgia rheumatica, moderate–severe rheumatoid arthritis'},
+    {t:'c',k:'pud',p:1,label:'Peptic ulcer disease',hint:'Has required treatment for ulcer disease, or has bled from ulcers'},
+    {t:'h',label:'2 points each'},
+    {t:'c',k:'hemi',p:2,label:'Hemiplegia'},
+    {t:'c',k:'renal',p:2,label:'Moderate or severe renal disease',hint:'Creatinine > 265 µmol/L (> 3 mg/dL), on dialysis, post-transplant, or uraemia'},
+    {t:'c',k:'leuk',p:2,label:'Leukaemia',hint:'Acute or chronic'},
+    {t:'c',k:'lymph',p:2,label:'Lymphoma'},
+    {t:'r',k:'liver',label:'Liver disease',opts:[
+      {l:'Mild',h:'Chronic hepatitis or cirrhosis without portal hypertension',p:1},
+      {l:'Moderate or severe',h:'Cirrhosis with portal hypertension, with or without variceal bleeding',p:3}]},
+    {t:'r',k:'dm',label:'Diabetes mellitus',opts:[
+      {l:'Uncomplicated',h:'On treatment, no end-organ damage',p:1},
+      {l:'With end-organ damage',h:'Retinopathy, nephropathy or neuropathy',p:2}]},
+    {t:'r',k:'tum',label:'Solid tumour',opts:[
+      {l:'Any tumour, non-metastatic',h:'Diagnosed or treated in the last 5 years',p:2},
+      {l:'Metastatic solid tumour',p:6}]},
+    {t:'h',label:'6 points'},
+    {t:'c',k:'aids',p:6,label:'AIDS',hint:'Not HIV infection alone'},
+    {t:'r',k:'age',label:'Optional age adjustment (Charlson 1994)',opts:[
+      {l:'50 – 59 years',p:1},{l:'60 – 69 years',p:2},{l:'70 – 79 years',p:3},{l:'≥ 80 years',p:4}]}
+   ],
+   compute:function(s,sum){
+     var ageP=s.age==null?0:s.age+1,cci=sum-ageP;
+     var mort=['12%','26%','26%','52%','52%'][cci]||'85%';
+     var r;
+     if(cci>=6)r={lv:'red',t:'TG18 high risk (CCI ≥ 6)',d:'Acute cholecystitis (TG18): not a candidate for early lap chole at any grade — antibiotics ± gallbladder drainage, then delayed cholecystectomy if the patient becomes fit.'};
+     else if(cci>=4)r={lv:'amber',t:'Within TG18 limit for Grade I–II',d:'Acute cholecystitis (TG18): Grade I–II — early lap chole if ASA ≤ 2 (CCI ≤ 5). Grade III — above the CCI ≤ 3 limit, so drain first and operate later.'};
+     else r={lv:'green',t:'Within TG18 limit for all grades',d:'Acute cholecystitis (TG18): early lap chole if ASA ≤ 2. Grade III also needs favourable organ failure, no negative predictors and an experienced team.'};
+     var l='CCI '+cci+' — '+r.t;
+     if(ageP)l='Age-adjusted '+sum+' · '+l;
+     var d=r.d+' One-year mortality in Charlson\'s original medical cohort: '+mort+'.';
+     if(ageP)d+=' TG18 thresholds use the CCI of '+cci+' (without age points).';
+     return{lv:r.lv,l:l,d:d,score:ageP?cci+' ('+sum+')':cci};
+   },
+   ref:'Charlson ME, Pompei P, Ales KL, MacKenzie CR. <i>J Chronic Dis</i> 1987;40:373–83 (19 conditions; 1-year mortality 12% / 26% / 52% / 85% for 0, 1–2, 3–4, ≥ 5). Age adjustment: Charlson M et al. <i>J Clin Epidemiol</i> 1994;47:1245–51. TG18 thresholds: Okamoto K et al. <i>J Hepatobiliary Pancreat Sci</i> 2018;25:55–72 (CCI ≥ 6 high risk in Grade I–II; CCI ≤ 3 required for early lap chole in Grade III; CCI used without age).'},
 
   {id:'rcri',group:'Peri-operative',icon:'❤️',title:'Revised Cardiac Risk Index (Lee)',
    sub:'Major cardiac events after non-cardiac surgery',protos:['prechecklist','hypertension'],
@@ -7534,7 +7597,7 @@
    scoreLabel:'Grade',
    compute:function(s){
      var g3=s.g3a||s.g3b||s.g3c||s.g3d||s.g3e||s.g3f,g2=s.g2a||s.g2b||s.g2c||s.g2d;
-     if(g3)return{lv:'red',score:'III',l:'Grade III — severe',d:'Organ support + antibiotics. Urgent / early gallbladder drainage (percutaneous cholecystostomy). Early lap chole only in an advanced centre with favourable organ dysfunction; otherwise delayed.'};
+     if(g3)return{lv:'red',score:'III',l:'Grade III — severe',d:'Organ support + antibiotics. Urgent / early gallbladder drainage (percutaneous cholecystostomy). Early lap chole only at an advanced centre with favourable organ dysfunction, no negative predictors (neuro / respiratory dysfunction, bilirubin ≥ 2 mg/dL), CCI ≤ 3 and ASA-PS ≤ 2; otherwise drain and operate later.'};
      if(g2)return{lv:'amber',score:'II',l:'Grade II — moderate',d:'Early lap chole by an experienced surgeon if CCI ≤ 5 and ASA-PS ≤ 2. Otherwise antibiotics ± drainage, then delayed cholecystectomy.'};
      return{lv:'green',score:'I',l:'Grade I — mild',d:'Early laparoscopic cholecystectomy if CCI ≤ 5 and ASA-PS ≤ 2; otherwise antibiotics / observation and delayed surgery.'};
    },
